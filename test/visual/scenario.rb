@@ -69,7 +69,7 @@ class Scenario
     nil
   end
 
-  def tool(*) = system('xdotool', *, exception: true)
+  def tool(*args) = system('xdotool', *args, exception: true)
   def key(name) = tool('key', name)
   def move(position) = tool('mousemove', '--window', @window, *position.map(&:to_s))
 

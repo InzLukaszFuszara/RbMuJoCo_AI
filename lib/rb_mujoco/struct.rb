@@ -6,7 +6,8 @@ module MuJoCo
     # FFI::Struct relies on these methods, such fields are read with <tt>struct[:name]</tt>.
     RESERVED = %i[pointer layout to_ptr class method object_id hash null? owner model].freeze
 
-    Field = Data.define(:type, :count, :size)
+    # Data would fit better, but Ruby 3.1 does not have it.
+    Field = ::Struct.new(:type, :count, :size, keyword_init: true) # rubocop:disable Lint/StructNewOverride
 
     def fields = @fields ||= {}
 

@@ -10,6 +10,10 @@ Funkcja: Obrazy tworzone przez tutoriale
     Wtedy powstaje obraz pokazany w tutorialu
 
     Przykłady:
+      | tytuł                  |
+      | Zapis wyników i wykres |
+
+    @filament
+    Przykłady: Rysowanie przez Vulkan
       | tytuł                   |
-      | Zapis wyników i wykres  |
       | Obraz sceny w pliku PNG |

@@ -10,7 +10,7 @@ class TestMath < MuJoCoTest
   QUARTER = [HALF, 0, 0, HALF].freeze
 
   # Calls +name+ with a zeroed result array and returns the filled array.
-  def result(size, name, *) = zeros(size).tap { |array| mj.public_send(name, array, *) }
+  def result(size, name, *args) = zeros(size).tap { |array| mj.public_send(name, array, *args) }
 
   def test_standard_math_macros
     { sqrt: 0.5, exp: 0.5, sin: 0.5, cos: 0.5, tan: 0.5, asin: 0.5, acos: 0.5, tanh: 0.5, log: 0.5, log10: 0.5 }

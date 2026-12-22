@@ -1,0 +1,42 @@
+name: MuJoCo libraries
+description: Downloads the MuJoCo libraries from PyPI and sets the variables that the gem and its tests read
+
+inputs:
+  platform:
+    description: Platform of the libraries, linux or windows
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+      run: |
+        version=$(ruby -ne 'print $1 if /^MUJOCO_VERSION = .([\d.]+)/' Rakefile)
+        home="${RUNNER_TEMP//\\//}/mujoco"
+        if [ "$PLATFORM" = linux ]; then
+          packages="mujoco-core==$version mujoco-studio==$version" tag=manylinux_2_28_x86_64
+        else
+          packages="mujoco-core==$version" tag=win_amd64
+        fi
+        python3 -m pip download $packages --no-deps --only-binary=:all: --platform $tag --python-version 313 -d "$home/wheels"
+        for wheel in "$home"/wheels/*.whl; do unzip -qo "$wheel" -d "$home"; done
+
+        lib="$home/mujoco"
+        if [ "$PLATFORM" = linux ]; then
+          {
+            echo "MUJOCO_LIB=$lib/libmujoco.so.$version"
+            echo "MUJOCO_FILAMENT_LIB=$lib/libmujoco_filament.so"
+            echo "MUJOCO_PLUGIN_LIB=$lib/plugin/libactuator.so"
+            echo "MUJOCO_SDF_LIB=$lib/plugin/libsdf_plugin.so"
+          } >> "$GITHUB_ENV"
+        else
+          # Wine shows the files of Linux on drive Z.
+          [ "$RUNNER_OS" = Linux ] && lib="Z:$lib"
+          {
+            echo "MUJOCO_LIB=$lib/mujoco.dll"
+            echo "MUJOCO_PLUGIN_LIB=$lib/plugin/actuator.dll"
+            echo "MUJOCO_SDF_LIB=$lib/plugin/sdf_plugin.dll"
+          } >> "$GITHUB_ENV"
+        fi

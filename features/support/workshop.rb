@@ -23,11 +23,18 @@ module Workshop
 
     assert_predicate status, :success?, "#{command}\n#{output}#{errors}"
     assert_empty errors
-    output
+    # Ruby for Windows ends lines with CR LF, which Ruby on Linux keeps when it runs the programs in Wine.
+    output.gsub("\r\n", "\n")
   end
 
   # Installation leaves its own environment, other tutorials use the one of the tests.
-  def environment = @installed || LIBRARY
+  # TUTORIAL_RUBY_DIR is the directory of the +ruby+ that runs the programs, when it is not the one that runs Cucumber.
+  def environment
+    return @installed if @installed
+
+    path = [ENV.fetch('TUTORIAL_RUBY_DIR', nil), ENV.fetch('PATH')].compact.join(File::PATH_SEPARATOR)
+    LIBRARY.merge('PATH' => path)
+  end
 
   # Runs the commands like in one terminal and remembers the variables they exported.
   def install(commands)

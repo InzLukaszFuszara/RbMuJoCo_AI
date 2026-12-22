@@ -6,12 +6,12 @@ When('przepisuję pliki krok po kroku do pustego katalogu') { write_files(files_
 
 When('uruchamiam program poleceniem z tutorialu') { @output = run_command(block('run')) }
 
-# The renderer prints information about the graphics card first, so the output may be longer.
+# The renderer also prints information about the graphics card, before or after the output of the program.
 Then('widzę wynik z tutorialu') do
   expected = block('output')
   rendered = page.has_css?('[data-result="scene.png"]', wait: 0)
 
-  assert_equal expected, rendered ? @output.lines.last(expected.lines.size).join : @output
+  rendered ? assert_includes(@output, expected) : assert_equal(expected, @output)
 end
 
 When('wprowadzam zmianę z rozwiązania ćwiczenia') do
@@ -25,18 +25,16 @@ When('wprowadzam zmianę z rozwiązania ćwiczenia') do
 end
 
 Then('widzę wynik z rozwiązania ćwiczenia') do
-  expected = block('exercise-output')
-
-  assert_equal expected, @output.lines.last(expected.lines.size).join
+  assert_includes @output, block('exercise-output')
 end
 
 Then('powstaje obraz pokazany w tutorialu') do
   shown = find('[data-result] img')
   created = File.join(workshop, find('[data-result]')['data-result'])
-  expected = URI(shown['src']).path
+  expected = local_path(shown['src'])
 
   if created.end_with?('.svg')
-    assert_equal File.read(expected), File.read(created)
+    assert_equal(*[expected, created].map { |path| File.read(path, universal_newline: true) })
   else
     assert_operator picture_difference(expected, created), :<, 0.02
   end

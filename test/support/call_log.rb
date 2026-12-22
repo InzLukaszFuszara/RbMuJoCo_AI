@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'set'
+
 # Remembers which C functions the tests called. `rake test` compares it with the full API.
 module CallLog
   FILE = File.expand_path('../../tmp/called_functions.txt', __dir__)

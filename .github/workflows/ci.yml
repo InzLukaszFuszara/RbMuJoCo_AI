@@ -1,0 +1,215 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUNDLE_WITHOUT: viewer
+  # Runs the unit tests without Bundler, for the Rubies that have only ffi and minitest.
+  UNIT_TESTS: Dir['./test/test_*.rb'].each { |file| require file }
+
+jobs:
+  linux:
+    name: Ubuntu 24.04, Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.1', '3.2', '3.3', '3.4', '4.0']
+    env:
+      MUJOCO_SOFTWARE_RENDERING: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - name: Install the software renderers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libosmesa6 libegl1 imagemagick
+      # The tutorials run outside the bundle, like on the computer of a user.
+      - run: gem install --no-document ffi
+      - uses: ./.github/actions/mujoco
+        with:
+          platform: linux
+      - name: Unit tests
+        id: unit
+        run: bundle exec rake test
+      - name: Cucumber
+        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
+        run: bundle exec cucumber
+
+  # Ruby compiled with MSVC, together with ffi and minitest. Windows and Wine test the same files.
+  msvc:
+    name: Build Ruby ${{ matrix.ruby }} with MSVC
+    runs-on: windows-2022
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # There are no ready MSVC builds of these versions, so they are compiled from source.
+          - { ruby: '3.1', source: 3.1.7 }
+          - { ruby: '3.2', source: 3.2.11 }
+          - { ruby: '3.3', source: 3.3.14 }
+          - { ruby: '3.4' }
+          - { ruby: '4.0' }
+    steps:
+      - uses: actions/checkout@v7
+      # Also sets up the compiler and the libraries that Ruby needs.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: mswin-${{ matrix.source && '4.0' || matrix.ruby }}
+      - name: Restore the compiled Ruby
+        id: cache
+        if: matrix.source
+        uses: actions/cache/restore@v6
+        with:
+          path: msvc/ruby
+          key: ruby-${{ matrix.source }}-msvc-1
+      - name: Compile Ruby
+        if: matrix.source && steps.cache.outputs.cache-hit != 'true'
+        shell: cmd
+        env:
+          VERSION: ${{ matrix.source }}
+          SERIES: ${{ matrix.ruby }}
+        run: |
+          curl -fsSL --retry 3 -o "%RUNNER_TEMP%\ruby.tar.gz" https://cache.ruby-lang.org/pub/ruby/%SERIES%/ruby-%VERSION%.tar.gz || exit /b 1
+          %SystemRoot%\System32\tar.exe -xf "%RUNNER_TEMP%\ruby.tar.gz" -C "%RUNNER_TEMP%" || exit /b 1
+          rem Ruby 3.1 tries to export a symbol that belongs to the newer runtime of MSVC. Ruby 3.2 and later skip it.
+          if "%SERIES%"=="3.1" sed -i "s/_local_stdio_printf_options/&|Avx2WmemEnabledWeakValue/" "%RUNNER_TEMP%\ruby-%VERSION%\win32\mkexports.rb" || exit /b 1
+          mkdir "%RUNNER_TEMP%\build" && cd /d "%RUNNER_TEMP%\build" || exit /b 1
+          call ..\ruby-%VERSION%\win32\configure.bat --prefix="%GITHUB_WORKSPACE:\=/%/msvc/ruby" --disable-install-doc --with-opt-dir="%VCPKG_INSTALLATION_ROOT:\=/%/installed/x64-windows" || exit /b 1
+          nmake -nologo || exit /b 1
+          nmake -nologo install || exit /b 1
+      # Saved at once, so that a failure of a later step does not waste the long compilation.
+      - name: Save the compiled Ruby
+        if: matrix.source && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: msvc/ruby
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: Copy the ready Ruby
+        if: ${{ !matrix.source }}
+        shell: bash
+        run: |
+          mkdir -p msvc
+          cp -r "$(ruby -rrbconfig -e 'puts RbConfig::CONFIG["prefix"]')" msvc/ruby
+      - name: Add the libraries and gems
+        shell: bash
+        run: |
+          cp "$(cygpath -u "$VCPKG_INSTALLATION_ROOT")"/installed/x64-windows/bin/*.dll msvc/ruby/bin/
+          # Wine needs the original runtime of MSVC, Windows has its own.
+          mkdir -p msvc/runtime
+          cp "$(cygpath -u "$VCToolsRedistDir")"/x64/Microsoft.VC*.CRT/*.dll msvc/runtime/
+          cp "$(cygpath -u "$WindowsSdkDir")/Redist/$(basename "${WindowsSDKVersion//\\//}")/ucrt/DLLs/x64/ucrtbase.dll" msvc/runtime/
+          export PATH="$PWD/msvc/ruby/bin:$PATH"
+          ruby -v
+          # Minitest 6 needs the prism gem, which does not compile with MSVC in Ruby 3.3.
+          # bin has only gem.cmd, which is meant for the Windows shell.
+          ruby -rrubygems/gem_runner -e 'Gem::GemRunner.new.run(ARGV)' -- install --no-document ffi:1.17.4 minitest:5.27.0
+          ruby -rffi -ropenssl -rpsych -rzlib -e 'puts RUBY_PLATFORM, FFI::VERSION'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ruby-${{ matrix.ruby }}-msvc
+          path: msvc
+          retention-days: 1
+
+  windows:
+    name: Windows, MSVC, Ruby ${{ matrix.ruby }}
+    needs: msvc
+    if: ${{ !cancelled() }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.1', '3.2', '3.3', '3.4', '4.0']
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ruby-${{ matrix.ruby }}-msvc
+          path: msvc
+      # This Ruby only runs Cucumber and the browser. The tutorials run in the Ruby from MSVC.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - uses: ./.github/actions/mujoco
+        with:
+          platform: windows
+      - name: Unit tests
+        id: unit
+        run: msvc/ruby/bin/ruby.exe -w -Ilib -Itest -e "$UNIT_TESTS"
+      - name: Cucumber
+        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
+        run: TUTORIAL_RUBY_DIR="$(cygpath -w "$PWD/msvc/ruby/bin")" bundle exec cucumber -p windows
+
+  wine:
+    name: Wine, MSVC, Ruby ${{ matrix.ruby }}
+    needs: msvc
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.1', '3.2', '3.3', '3.4', '4.0']
+    env:
+      WINEARCH: win64
+      WINEDEBUG: -all
+      # The runtime of Wine is not enough for Ruby, so it loads the original one from the directory of ruby.exe.
+      WINEDLLOVERRIDES: ucrtbase,vcruntime140,vcruntime140_1,msvcp140=n,b;mscoree,mshtml=
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ruby-${{ matrix.ruby }}-msvc
+          path: msvc
+      # This Ruby only runs Cucumber and the browser. The tutorials run in the Ruby from MSVC.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+      - uses: ./.github/actions/mujoco
+        with:
+          platform: windows
+      - name: Install Wine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wine wine64
+          sudo install -d -m 700 -o "$USER" "/run/user/$(id -u)"
+          cp msvc/runtime/*.dll msvc/ruby/bin/
+          mkdir wine
+          printf '#!/bin/sh\nexec wine "%s" "$@"\n' "$PWD/msvc/ruby/bin/ruby.exe" > wine/ruby
+          chmod +x wine/ruby
+          echo "WINEPREFIX=$RUNNER_TEMP/wine" >> "$GITHUB_ENV"
+      - name: Start Wine
+        run: |
+          # Keeps Wine running between the programs, so that each of them starts faster.
+          mkdir "$WINEPREFIX"
+          wineserver -p
+          wineboot --init
+          wine/ruby -v
+      - name: Unit tests
+        id: unit
+        run: wine/ruby -w -Ilib -Itest -e "$UNIT_TESTS"
+      - name: Cucumber
+        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
+        run: TUTORIAL_RUBY_DIR="$PWD/wine" bundle exec cucumber -p windows
