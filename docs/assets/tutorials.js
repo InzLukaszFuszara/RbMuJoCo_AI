@@ -12,7 +12,7 @@ Dla Ruby w wersji Windows przygotowano osobną instrukcję w pliku \`BUILDING_WI
 `,en:`Start with the programs that the installation needs. The commands are for Ubuntu 24.04.
 For the Windows version of Ruby there is a separate guide in \`BUILDING_WINE.md\` (in Polish).
 `,shell:`sudo apt-get update
-sudo apt-get install -y git ruby ruby-dev build-essential python3-pip unzip
+sudo apt-get install -y ruby ruby-dev build-essential python3-pip unzip
 `},{pl:`Pobierz biblioteki MuJoCo 4.2.0. Są w paczkach Pythona, które są zwykłymi archiwami ZIP.
 Python służy tylko do pobrania plików.
 `,en:`Download the MuJoCo 4.2.0 libraries. They come in Python packages, which are ordinary ZIP archives.
@@ -24,10 +24,11 @@ pip download mujoco-core==4.2.0 mujoco-studio==4.2.0 --no-deps --only-binary=:al
 for wheel in "$MUJOCO_HOME"/wheels/*.whl; do unzip -qo "$wheel" -d "$MUJOCO_HOME"; done
 `},{pl:"Wskaż gemowi, gdzie leżą biblioteki. `MUJOCO_LIB` to symulacja, a `MUJOCO_FILAMENT_LIB` to rysowanie obrazu,\nktóre przyda się w tutorialu o renderowaniu. Aby nie powtarzać tego w każdym terminalu,\ndopisz te wiersze razem z `MUJOCO_HOME` do pliku `~/.profile`.\n",en:"Tell the gem where the libraries are. `MUJOCO_LIB` is the simulation and `MUJOCO_FILAMENT_LIB` is the renderer,\nwhich you will need in the tutorial on rendering. To avoid repeating this in every terminal,\nadd these lines, together with `MUJOCO_HOME`, to `~/.profile`.\n",shell:`export MUJOCO_LIB="$MUJOCO_HOME/mujoco/libmujoco.so.4.2.0"
 export MUJOCO_FILAMENT_LIB="$MUJOCO_HOME/mujoco/libmujoco_filament.so"
-`},{pl:"Pobierz repozytorium RbMuJoCo_AI, wejdź do jego katalogu, zbuduj gem i zainstaluj go.\nPolecenie `gem build` działa tylko w katalogu, w którym jest plik `rb_mujoco.gemspec`.\n",en:"Download the RbMuJoCo_AI repository, go to its directory, build the gem and install it.\nThe command `gem build` only works in the directory that contains the file `rb_mujoco.gemspec`.\n",shell:`git clone https://github.com/InzLukaszFuszara/RbMuJoCo_AI.git "$HOME/RbMuJoCo_AI"
-cd "$HOME/RbMuJoCo_AI"
-gem build rb_mujoco.gemspec -o rb_mujoco.gem
-gem install --user-install rb_mujoco.gem
+`},{pl:`Zainstaluj gem z serwisu RubyGems: https://rubygems.org/gems/rb_mujoco.
+Razem z nim zainstaluje się gem \`ffi\`, przez który Ruby wywołuje funkcje C.
+`,en:`Install the gem from RubyGems: https://rubygems.org/gems/rb_mujoco.
+It brings the gem \`ffi\`, through which Ruby calls the C functions.
+`,shell:`gem install --user-install rb_mujoco
 `},{pl:"Utwórz pusty katalog na ćwiczenia, a w nim plik `main.rb`. Każda funkcja C jest metodą modułu `MuJoCo`:\n`mj_versionString` z C to w Ruby `mj_version_string`.\n",en:"Create an empty directory for the exercises and a file `main.rb` in it. Every C function is a method of the\n`MuJoCo` module: `mj_versionString` in C is `mj_version_string` in Ruby.\n",code:`require 'rb_mujoco'
 
 puts "MuJoCo #{MuJoCo.mj_version_string}"

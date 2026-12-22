@@ -20,7 +20,7 @@ biblioteki `ucrtbase.dll` z Windows. Dlatego kroki 2 i 3 budują Ruby, które ko
 ```sh
 sudo apt-get update
 sudo apt-get install -y wine wine64 gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix \
-  build-essential git ruby ruby-dev python3-pip unzip curl xz-utils
+  build-essential ruby ruby-dev python3-pip unzip curl xz-utils
 ```
 
 ## 2. Ruby dla Windows
@@ -74,17 +74,16 @@ pip download mujoco-core==4.2.0 --no-deps --only-binary=:all: --platform win_amd
 unzip -qo "$WINE_HOME"/pobrane/mujoco_core-*.whl -d "$WINE_HOME/mujoco"
 ```
 
-## 5. Budowanie i instalacja gemu
+## 5. Instalacja gemu
 
-Pobierz repozytorium i wejdź do jego katalogu, bo `gem build` szuka pliku `rb_mujoco.gemspec` w bieżącym katalogu.
-Jeśli masz już repozytorium, zamiast `git clone` wejdź do jego katalogu i wykonaj `git pull`.
+Gem jest w serwisie [RubyGems](https://rubygems.org/gems/rb_mujoco).
+Ruby na Linuksie pobiera go i instaluje razem z `ffi` w Ruby dla Windows.
 
 ```sh
-git clone https://github.com/InzLukaszFuszara/RbMuJoCo_AI.git "$HOME/RbMuJoCo_AI"
-cd "$HOME/RbMuJoCo_AI"
-gem build rb_mujoco.gemspec -o rb_mujoco.gem
+(cd "$WINE_HOME/zrodla" && gem fetch rb_mujoco)
 gem install --local --force --ignore-dependencies --no-document --platform x64-mingw32 \
-  --install-dir "$WINE_HOME/ruby/lib/ruby/gems/3.2.0" "$FFI/ffi-1.17.4-x64-mingw32.gem" rb_mujoco.gem
+  --install-dir "$WINE_HOME/ruby/lib/ruby/gems/3.2.0" "$FFI/ffi-1.17.4-x64-mingw32.gem" \
+  "$WINE_HOME"/zrodla/rb_mujoco-*.gem
 ```
 
 ## 6. Uruchomienie
@@ -97,6 +96,21 @@ wine ruby.exe -e 'require "rb_mujoco"; puts MuJoCo.mj_version_string'
 ```
 
 Pierwsze wywołanie tworzy katalog Wine i trwa dłużej. Wynik: `4.2.0`.
+
+## Budowanie gemu ze źródeł
+
+Ten krok zastępuje krok 5. Jest potrzebny do pracy nad gemem i do testów.
+Pobierz repozytorium i wejdź do jego katalogu, bo `gem build` szuka pliku `rb_mujoco.gemspec` w bieżącym katalogu.
+Jeśli masz już repozytorium, zamiast `git clone` wejdź do jego katalogu i wykonaj `git pull`.
+
+```sh
+sudo apt-get install -y git
+git clone https://github.com/InzLukaszFuszara/RbMuJoCo_AI.git "$HOME/RbMuJoCo_AI"
+cd "$HOME/RbMuJoCo_AI"
+gem build rb_mujoco.gemspec -o rb_mujoco.gem
+gem install --local --force --ignore-dependencies --no-document --platform x64-mingw32 \
+  --install-dir "$WINE_HOME/ruby/lib/ruby/gems/3.2.0" "$FFI/ffi-1.17.4-x64-mingw32.gem" rb_mujoco.gem
+```
 
 ## Testy
 
@@ -114,7 +128,7 @@ Testy `test_opengl.rb` i `test_filament.rb` są pomijane.
 
 | Komunikat | Rozwiązanie |
 |---|---|
-| `git: command not found` | Nie ma programów z kroku 1. Zainstaluj je i powtórz polecenia od `git clone` |
+| `git: command not found` | Wykonaj `sudo apt-get install -y git` i powtórz polecenia od `git clone` |
 | `Couldn't find a gemspec file matching 'rb_mujoco.gemspec'` | Terminal nie jest w katalogu repozytorium. Wykonaj `cd "$HOME/RbMuJoCo_AI"` i powtórz polecenie |
 | `free(): invalid pointer` zaraz po starcie Wine | Brakuje katalogu `/run/user/<UID>`. Utwórz go: `sudo install -d -m 700 -o "$USER" "/run/user/$(id -u)"` |
 | `it looks like wine32 is missing` | Ostrzeżenie bez znaczenia, gem jest 64-bitowy |

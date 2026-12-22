@@ -36,20 +36,12 @@ module Workshop
     LIBRARY.merge('PATH' => path)
   end
 
-  # Makes git clone the version under test instead of the one on GitHub.
-  LOCAL_CLONE = {
-    'GIT_CONFIG_COUNT' => '1',
-    'GIT_CONFIG_KEY_0' => "url.#{TutorialPage::ROOT}.insteadOf",
-    'GIT_CONFIG_VALUE_0' => 'https://github.com/InzLukaszFuszara/RbMuJoCo_AI.git'
-  }.freeze
-
   # Runs the commands like in one terminal opened in the home directory and remembers the variables they exported.
   def install(commands)
     script = commands.lines.grep_v(/\Asudo /).join
     clean = { 'HOME' => home, 'MUJOCO_LIB' => nil, 'MUJOCO_FILAMENT_LIB' => nil, 'RUBYLIB' => nil, 'GEM_HOME' => nil }
     output, status = Bundler.with_unbundled_env do
-      Open3.capture2e(clean.merge(LOCAL_CLONE), 'bash', '-e', '-c', "#{script}\nenv -0 > \"$HOME/variables\"",
-                      chdir: home)
+      Open3.capture2e(clean, 'bash', '-e', '-c', "#{script}\nenv -0 > \"$HOME/variables\"", chdir: home)
     end
 
     assert_predicate status, :success?, output
