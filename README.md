@@ -5,14 +5,10 @@ Gem udostępnia wszystkie 672 funkcje MuJoCo 4.2.0 oraz struktury, stałe i call
 
 ## Instalacja
 
-Gem korzysta z biblioteki MuJoCo 4.2.0, którą trzeba pobrać osobno
-z [wydań MuJoCo](https://github.com/google-deepmind/mujoco/releases).
+Gem korzysta z bibliotek MuJoCo 4.2.0, które instaluje się osobno. Budowanie i instalację krok po kroku opisują:
 
-```sh
-bundle install
-export MUJOCO_LIB=/sciezka/do/libmujoco.so.4.2.0
-export MUJOCO_FILAMENT_LIB=/sciezka/do/libmujoco_filament.so # tylko dla funkcji mjrf_*
-```
+- [BUILDING_LINUX.md](BUILDING_LINUX.md) dla systemu Linux,
+- [BUILDING_WINE.md](BUILDING_WINE.md) dla Ruby w wersji Windows pod Wine.
 
 ## Użycie
 
@@ -69,4 +65,12 @@ MUJOCO_INCLUDE=/sciezka/do/include rake generate roadmap # po zmianie wersji MuJ
 Zasady projektu opisuje [KNOWLEDGE.md](KNOWLEDGE.md), plan i tabelę nazw [ROADMAP.md](ROADMAP.md),
 a testy wizualne [VISUAL.md](VISUAL.md).
 
-Licencja: Apache-2.0, taka jak MuJoCo.
+## Licencje
+
+| Część | Licencja |
+|---|---|
+| Kod: `lib/`, `tools/`, `test/`, `examples/` i pliki konfiguracyjne | [GPL-3.0](LICENSE) |
+| Dokumentacja: pliki `*.md` i zrzuty ekranu | [CC BY-SA 4.0](LICENSE-DOCS) |
+| Opisy funkcji i pól w `lib/rb_mujoco/generated/`, przejęte z nagłówków MuJoCo | [Apache-2.0](LICENSES/Apache-2.0.txt), Copyright DeepMind Technologies Limited |
+
+MuJoCo jest osobną biblioteką na licencji Apache-2.0 i nie jest częścią gemu.
