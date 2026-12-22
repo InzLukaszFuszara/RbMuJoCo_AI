@@ -3,6 +3,17 @@
 Bindingi [MuJoCo C API](https://mujoco.readthedocs.io/en/stable/APIreference/index.html) dla języka Ruby.
 Gem udostępnia wszystkie 672 funkcje MuJoCo 4.2.0 oraz struktury, stałe i callbacki.
 
+## Zgodność
+
+| | Sprawdzone w CI | Niesprawdzone |
+|---|---|---|
+| Ruby | 3.1, 3.2, 3.3, 3.4, 4.0 | Nowsze wersje. Starszych niż 3.1 gem nie obsługuje. |
+| Architektura | x86_64 (64-bitowe Intel i AMD) | ARM64 (aarch64) |
+| System | Ubuntu 24.04, Windows, Wine | macOS, inne dystrybucje Linuksa |
+
+Systemy 32-bitowe nie są obsługiwane, bo MuJoCo nie ma dla nich bibliotek. W Windows i Wine testy pomijają renderer
+Filament i OSMesa.
+
 ## Instalacja
 
 Gem korzysta z bibliotek MuJoCo 4.2.0, które instaluje się osobno. Budowanie i instalację krok po kroku opisują:

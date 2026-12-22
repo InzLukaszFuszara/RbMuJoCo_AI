@@ -77,6 +77,7 @@ i po zmianach na `main`.
   więc pierwsze uruchomienie trwa dłużej. Po zmianie sposobu kompilacji trzeba zwiększyć numer na końcu `key`.
 - W Windows i Wine Cucumber i przeglądarka działają w zwykłym Ruby, a programy z tutoriali w Ruby z MSVC.
   Jego katalog wskazuje zmienna `TUTORIAL_RUBY_DIR`.
+- Po zmianie wersji Ruby lub systemów w CI trzeba poprawić opis w `rb_mujoco.gemspec` i tabelę „Zgodność” w `README.md`.
 - Kod gemu, testów i tutoriali musi działać w Ruby 3.1. Generator w `tools/` wymaga 3.2.
 
 ## Tutoriale

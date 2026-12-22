@@ -6,13 +6,26 @@ Gem::Specification.new do |spec|
   spec.name = 'rb_mujoco'
   spec.version = MuJoCo::VERSION
   spec.authors = ['Łukasz Fuszara']
-  spec.summary = 'Ruby bindings for the MuJoCo C API'
-  spec.description = 'Every function, struct and constant of the MuJoCo 4.2.0 C API, called through FFI.'
+  spec.summary = 'Ruby bindings for the C API of the MuJoCo physics engine'
+  spec.description = <<~TEXT
+    All 672 functions of the MuJoCo 4.2.0 C API, with its structs, constants and callbacks, called through FFI under
+    their C names. The gem adds no features of its own. The MuJoCo libraries are installed separately.
+
+    Tutorials in English and Polish, from the first steps to expert level: https://inzlukaszfuszara.github.io/RbMuJoCo_AI/
+
+    Tested with Ruby 3.1, 3.2, 3.3, 3.4 and 4.0 on x86_64 (64-bit Intel and AMD): Linux (Ubuntu 24.04), Windows and Wine.
+    Not tested yet: ARM64 (aarch64) and macOS. 32-bit systems are not supported, because MuJoCo has no libraries for them.
+  TEXT
   spec.homepage = 'https://github.com/InzLukaszFuszara/RbMuJoCo_AI'
+  spec.metadata = {
+    'bug_tracker_uri' => "#{spec.homepage}/issues",
+    'documentation_uri' => 'https://inzlukaszfuszara.github.io/RbMuJoCo_AI/',
+    'source_code_uri' => "#{spec.homepage}/tree/main",
+    'rubygems_mfa_required' => 'true'
+  }
   # Code, documentation and the descriptions taken from the MuJoCo headers.
   spec.licenses = %w[GPL-3.0-only CC-BY-SA-4.0 Apache-2.0]
   spec.required_ruby_version = '>= 3.1'
-  spec.metadata['rubygems_mfa_required'] = 'true'
   spec.files = Dir['lib/**/*.rb', 'examples/**/*', '*.md', 'LICENSE*', 'LICENSES/*'].select { |path| File.file?(path) }
   spec.add_dependency 'ffi', '~> 1.17'
 end
