@@ -24,7 +24,7 @@ export default defineConfig({
   plugins: [yaml, react(), openFromDisk],
   server: { fs: { allow: ['..'] } },
   build: {
-    outDir: '../dist',
+    outDir: '../../docs',
     emptyOutDir: true,
     modulePreload: false,
     chunkSizeWarningLimit: 1000,

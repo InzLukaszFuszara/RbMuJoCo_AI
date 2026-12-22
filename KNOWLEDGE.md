@@ -66,8 +66,9 @@ Zasady projektu `rb_mujoco`. Obowiązują ludzi i AI.
 
 - Źródłem jest `tutorials/content/<poziom>-<numer>-<nazwa>.yml`: teksty `pl` i `en`, wspólny kod i oczekiwany wynik.
   Kolejne fragmenty tego samego pliku strona dopisuje na końcu, a `exercise` zawiera zamianę `from` na `to`.
-- Strona w React i Bootstrap jest w `tutorials/site/`, a zbudowana w `tutorials/dist/`. Katalog `dist` jest w repozytorium,
-  bo strona ma się otwierać z dysku. Po każdej zmianie treści lub strony trzeba wykonać `rake tutorials:build`.
+- Strona w React i Bootstrap jest w `tutorials/site/`, a zbudowana w `docs/`. Katalog `docs` jest w repozytorium,
+  bo publikuje go GitHub Pages i strona ma się otwierać z dysku. Budowanie usuwa z niego wszystkie inne pliki.
+  Po każdej zmianie treści lub strony trzeba wykonać `rake tutorials:build`.
 - `features/` sprawdza tutoriale przez Cucumber. Test czyta kod ze zbudowanej strony w przeglądarce, zapisuje pliki
   w pustym katalogu, uruchamia podane polecenie i porównuje wynik, a potem powtarza to po zmianie z ćwiczenia.
 - Nowy tutorial trzeba dopisać do tabel z przykładami w `features/tutoriale_*.feature`.
