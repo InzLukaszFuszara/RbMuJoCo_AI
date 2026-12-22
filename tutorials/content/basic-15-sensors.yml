@@ -1,0 +1,99 @@
+title:
+  pl: Czujniki
+  en: Sensors
+goal:
+  pl: Dodasz do modelu czujniki i odczytasz je po nazwie.
+  en: You will add sensors to a model and read them by name.
+steps:
+  - pl: |
+      Dron w tym modelu to pudełko z punktem pomiarowym `imu`. Akcelerometr i żyroskop podają po trzy liczby,
+      a `framepos` położenie wybranego elementu. `rangefinder` mierzy odległość wzdłuż osi Z punktu, na którym jest
+      zamocowany, dlatego punkt `down` jest odwrócony do dołu.
+    en: |
+      The drone in this model is a box with a measuring point called `imu`. The accelerometer and the gyroscope give three
+      numbers each, and `framepos` gives the position of an element. `rangefinder` measures distance along the Z axis of
+      the site it is attached to, which is why the site `down` is turned upside down.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 0 4"/>
+          <geom type="plane" size="2 2 .1" rgba=".8 .8 .8 1"/>
+          <body name="drone" pos="0 0 2">
+            <freejoint/>
+            <geom type="box" size=".15 .15 .04" rgba=".3 .3 .7 1"/>
+            <site name="imu"/>
+            <site name="down" pos="0 0 -.04" euler="180 0 0"/>
+          </body>
+        </worldbody>
+        <sensor>
+          <accelerometer name="acceleration" site="imu"/>
+          <gyro name="rotation" site="imu"/>
+          <framepos name="position" objtype="body" objname="drone"/>
+          <rangefinder name="altitude" site="down"/>
+        </sensor>
+      </mujoco>
+  - pl: |
+      Wszystkie odczyty trafiają do jednej tablicy `data.sensordata`. `sensor_adr` podaje początek danych czujnika,
+      a `sensor_dim` ich długość.
+    en: |
+      All readings go to one array, `data.sensordata`. `sensor_adr` gives the start of the data of a sensor,
+      and `sensor_dim` gives its length.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+
+      def read_sensor(model, data, name)
+        id = MuJoCo.mj_name2id(model, MuJoCo::MJOBJ_SENSOR, name)
+        data.sensordata.to_a[model.sensor_adr[id], model.sensor_dim[id]].map { |value| value.round(2) + 0.0 }
+      end
+  - pl: |
+      Porównaj odczyty w locie i po wylądowaniu. Akcelerometr zachowuje się jak prawdziwy:
+      podczas swobodnego spadku pokazuje zero, a w spoczynku 9,81 m/s² w górę.
+    en: |
+      Compare the readings in flight and after landing. The accelerometer behaves like a real one:
+      in free fall it shows zero, and at rest it shows 9.81 m/s² upwards.
+    code: |
+
+      { 'in flight' => 100, 'on the floor' => 900 }.each do |label, steps|
+        steps.times { MuJoCo.mj_step(model, data) }
+        puts "#{label}:"
+        %w[acceleration rotation position altitude].each do |name|
+          puts "  #{name}: #{read_sensor(model, data, name).join(', ')}"
+        end
+      end
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  in flight:
+    acceleration: 0.0, 0.0, 0.0
+    rotation: 0.0, 0.0, 0.0
+    position: 0.0, 0.0, 1.81
+    altitude: 1.77
+  on the floor:
+    acceleration: 0.0, 0.0, 9.81
+    rotation: 0.0, 0.0, 0.0
+    position: 0.0, 0.0, 0.04
+    altitude: -1.0
+after:
+  pl: Po wylądowaniu czujnik dotyka podłogi i nie ma już czego mierzyć. Odczyt -1 oznacza, że promień w nic nie trafił.
+  en: After landing the sensor touches the floor and has nothing left to measure. A reading of -1 means that the ray hit nothing.
+exercise:
+  pl: Odczytaj czujniki wcześniej, po 50 krokach. Dron będzie wyżej.
+  en: Read the sensors earlier, after 50 steps. The drone will be higher.
+  from: "'in flight' => 100"
+  to: "'in flight' => 50"
+  output: |
+    in flight:
+      acceleration: 0.0, 0.0, 0.0
+      rotation: 0.0, 0.0, 0.0
+      position: 0.0, 0.0, 1.95
+      altitude: 1.91
+    on the floor:
+      acceleration: 0.0, 0.0, 9.81
+      rotation: 0.0, 0.0, 0.0
+      position: 0.0, 0.0, 0.04
+      altitude: -1.0

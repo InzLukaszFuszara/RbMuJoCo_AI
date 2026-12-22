@@ -1,0 +1,80 @@
+title:
+  pl: Zapisane pozycje i reset
+  en: Saved poses and reset
+goal:
+  pl: Zapiszesz w modelu gotowe pozycje i będziesz do nich wracać jednym wywołaniem.
+  en: You will store ready-made poses in the model and return to them with a single call.
+steps:
+  - pl: |
+      Sekcja `keyframe` przechowuje nazwane stany. W `qpos` podaje się wartości wszystkich przegubów po kolei,
+      tutaj kąty ramienia i przedramienia w radianach.
+    en: |
+      The `keyframe` section stores named states. `qpos` lists the values of all joints in order,
+      here the angles of the upper arm and the forearm in radians.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <body name="upper" pos="0 0 1">
+            <joint name="shoulder" axis="0 1 0" damping=".5"/>
+            <geom type="capsule" fromto="0 0 0 .4 0 0" size=".04" rgba=".3 .5 .8 1"/>
+            <body name="lower" pos=".4 0 0">
+              <joint name="elbow" axis="0 1 0" damping=".5"/>
+              <geom type="capsule" fromto="0 0 0 .3 0 0" size=".03" rgba=".8 .5 .3 1"/>
+            </body>
+          </body>
+        </worldbody>
+        <keyframe>
+          <key name="up" qpos="-1.57 0"/>
+          <key name="bent" qpos="-.8 1.6"/>
+        </keyframe>
+      </mujoco>
+  - pl: |
+      `mj_reset_data` wraca do pozycji z pliku, a `mj_reset_data_keyframe` do zapisanej pozycji o podanym numerze.
+      Numer znajdziesz po nazwie, tak jak w tutorialu o nazwach.
+    en: |
+      `mj_reset_data` returns to the pose from the file, and `mj_reset_data_keyframe` to the saved pose with a given number.
+      You can find the number by name, as in the tutorial on names.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+
+      def report(label, data) = puts("#{label.ljust(9)} #{data.qpos.map { |angle| angle.round(2) }}")
+
+      report('start', data)
+      200.times { MuJoCo.mj_step(model, data) }
+      report('after 0.4', data)
+  - pl: Teraz przejdź kolejno do obu zapisanych pozycji i na koniec wróć do początku.
+    en: Now go to both saved poses in turn and finally return to the start.
+    code: |
+
+      %w[up bent].each do |name|
+        MuJoCo.mj_reset_data_keyframe(model, data, MuJoCo.mj_name2id(model, MuJoCo::MJOBJ_KEY, name))
+        report(name, data)
+      end
+      MuJoCo.mj_reset_data(model, data)
+      report('reset', data)
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  start     [0.0, 0.0]
+  after 0.4 [1.42, -0.01]
+  up        [-1.57, 0.0]
+  bent      [-0.8, 1.6]
+  reset     [0.0, 0.0]
+exercise:
+  pl: Zmień pozycję `bent` tak, aby łokieć był zgięty o 90 stopni, czyli o 1,57 radiana.
+  en: Change the `bent` pose so that the elbow is bent by 90 degrees, which is 1.57 radians.
+  file: model.xml
+  from: qpos="-.8 1.6"
+  to: qpos="-.8 1.57"
+  output: |
+    start     [0.0, 0.0]
+    after 0.4 [1.42, -0.01]
+    up        [-1.57, 0.0]
+    bent      [-0.8, 1.57]
+    reset     [0.0, 0.0]

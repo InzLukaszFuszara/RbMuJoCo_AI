@@ -1,0 +1,85 @@
+title:
+  pl: Budowa modelu MJCF
+  en: The structure of an MJCF model
+goal:
+  pl: Zbudujesz stolik z kilku brył i sprawdzisz, z czego składa się model.
+  en: You will build a small table from several shapes and inspect what the model is made of.
+steps:
+  - pl: |
+      Ciało (`body`) to sztywny element, który porusza się jako całość. Jego kształt i masę tworzą geometrie (`geom`).
+      Położenie geometrii liczy się względem jej ciała. W `size` podaje się połowy wymiarów, więc blat ma 1 m długości.
+      Sekcja `default` ustala wspólne wartości, tutaj kolor i gęstość drewna w kg/m³.
+    en: |
+      A body (`body`) is a rigid part that moves as a whole. Geoms (`geom`) give it shape and mass.
+      The position of a geom is relative to its body. `size` holds half of each dimension, so the table top is 1 m long.
+      The `default` section sets shared values, here the colour and density of wood in kg/m³.
+    file: model.xml
+    code: |
+      <mujoco>
+        <default>
+          <geom rgba=".7 .5 .3 1" density="600"/>
+        </default>
+        <worldbody>
+          <light pos="0 0 3"/>
+          <geom name="floor" type="plane" size="2 2 .1" rgba=".8 .8 .8 1"/>
+          <body name="table" pos="0 0 .5">
+            <freejoint/>
+            <geom name="top" type="box" size=".5 .3 .02"/>
+            <geom name="leg1" type="cylinder" size=".02 .24" pos=".45 .25 -.26"/>
+            <geom name="leg2" type="cylinder" size=".02 .24" pos="-.45 .25 -.26"/>
+            <geom name="leg3" type="cylinder" size=".02 .24" pos=".45 -.25 -.26"/>
+            <geom name="leg4" type="cylinder" size=".02 .24" pos="-.45 -.25 -.26"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Pola modelu zaczynające się od `n` to liczności: `nbody` to liczba ciał, `ngeom` geometrii,
+      a `nv` stopni swobody, czyli niezależnych ruchów. Swobodne ciało ma ich sześć: trzy przesunięcia i trzy obroty.
+    en: |
+      Model fields that start with `n` are counts: `nbody` is the number of bodies, `ngeom` of geoms,
+      and `nv` of degrees of freedom, which are independent motions. A free body has six: three shifts and three turns.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+
+      puts "bodies: #{model.nbody}, geoms: #{model.ngeom}, degrees of freedom: #{model.nv}"
+  - pl: |
+      Dane kolejnych elementów leżą w jednej tablicy. Metoda `row` wybiera z niej wiersz, na przykład wymiary geometrii.
+      Masę ciała MuJoCo obliczyło z objętości i gęstości.
+    en: |
+      The values of all elements are stored in one array. The `row` method picks a row of it, such as the size of a geom.
+      MuJoCo computed the mass of the body from volume and density.
+    code: |
+
+      model.ngeom.times do |id|
+        name = MuJoCo.mj_id2name(model, MuJoCo::MJOBJ_GEOM, id)
+        puts format('%-5s size: %s', name, model.geom_size.row(id).to_a)
+      end
+      puts format('table mass: %.2f kg', model.body_mass[1])
+
+      MuJoCo.mj_delete_model(model)
+output: |
+  bodies: 2, geoms: 6, degrees of freedom: 6
+  floor size: [2.0, 2.0, 0.1]
+  top   size: [0.5, 0.3, 0.02]
+  leg1  size: [0.02, 0.24, 0.0]
+  leg2  size: [0.02, 0.24, 0.0]
+  leg3  size: [0.02, 0.24, 0.0]
+  leg4  size: [0.02, 0.24, 0.0]
+  table mass: 15.85 kg
+exercise:
+  pl: Zrób stolik ze stali o gęstości 7800 kg/m³ i porównaj masę.
+  en: Make the table of steel with a density of 7800 kg/m³ and compare the mass.
+  file: model.xml
+  from: density="600"
+  to: density="7800"
+  output: |
+    bodies: 2, geoms: 6, degrees of freedom: 6
+    floor size: [2.0, 2.0, 0.1]
+    top   size: [0.5, 0.3, 0.02]
+    leg1  size: [0.02, 0.24, 0.0]
+    leg2  size: [0.02, 0.24, 0.0]
+    leg3  size: [0.02, 0.24, 0.0]
+    leg4  size: [0.02, 0.24, 0.0]
+    table mass: 206.02 kg

@@ -1,0 +1,98 @@
+title:
+  pl: Tysiące symulacji równolegle
+  en: Thousands of simulations in parallel
+goal:
+  pl: Sprawdzisz naraz 800 kątów rzutu na wszystkich rdzeniach procesora i znajdziesz najlepszy.
+  en: You will try 800 throwing angles at once on all processor cores and find the best one.
+steps:
+  - pl: |
+      Bez powietrza najdalej leci piłka rzucona pod kątem 45 stopni. Atrybuty `density` i `viscosity` dodają opór
+      powietrza, więc odpowiedź będzie inna. Podłoga nie jest potrzebna, bo miejsce upadku policzymy z toru lotu.
+    en: |
+      Without air, a ball thrown at 45 degrees goes the furthest. The `density` and `viscosity` attributes add air
+      resistance, so the answer will be different. No floor is needed, because we compute the landing point from the path.
+    file: model.xml
+    code: |
+      <mujoco>
+        <option density="1.2" viscosity="0.00002" timestep="0.005"/>
+        <worldbody>
+          <light pos="0 0 3"/>
+          <body name="ball">
+            <freejoint/>
+            <geom type="sphere" size=".11" mass=".1" rgba=".9 .4 .1 1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Batch to wiele symulacji tego samego modelu. Każda ma własny stan, a wątki dzielą się pracą.
+      Bez konfiguracji MuJoCo używa wszystkich rdzeni.
+    en: |
+      A batch is many simulations of the same model. Each one has its own state, and threads share the work.
+      Without a configuration MuJoCo uses all cores.
+    code: |
+      require 'rb_mujoco'
+
+      SPEED = 20.0
+      STEPS = 800
+      ANGLES = Array.new(800) { |index| 5 + (index * 0.1) }
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      batch = MuJoCo.mjb_make_batch(model, ANGLES.size, nil, error, 1000) or abort error
+  - pl: |
+      Stany leżą w jednym bloku pamięci, po jednym wierszu na symulację. `mjb_state_component` zwraca adres wybranej
+      części pierwszego wiersza, a kolejne wiersze są oddalone o `mjb_nstate` liczb. `put_array_of_double`
+      przyjmuje przesunięcie w bajtach, a liczba `double` ma ich osiem.
+    en: |
+      The states are in one block of memory, one row per simulation. `mjb_state_component` returns the address of a chosen
+      part of the first row, and the rows are `mjb_nstate` numbers apart. `put_array_of_double` takes an offset in bytes,
+      and a `double` has eight of them.
+    code: |
+
+      velocities = MuJoCo.mjb_state_component(batch, MuJoCo::MJSTATE_QVEL, nil)
+      row_bytes = MuJoCo.mjb_nstate(batch) * 8
+      ANGLES.each_with_index do |degrees, index|
+        angle = degrees * Math::PI / 180
+        velocities.put_array_of_double(index * row_bytes, [SPEED * Math.cos(angle), 0, SPEED * Math.sin(angle)])
+      end
+  - pl: |
+      `mjb_rollout` wykonuje wszystkie kroki jednym wywołaniem i zapisuje wybrane pole po każdym z nich.
+      Bufor ma wymiary: liczba symulacji × liczba kroków × długość `qpos`. Wynik różny od zera to liczba nieudanych symulacji.
+    en: |
+      `mjb_rollout` performs all steps in one call and records a chosen field after each of them.
+      The buffer has the dimensions: simulations × steps × length of `qpos`. A result other than zero is the number of
+      simulations that failed.
+    code: |
+
+      paths = FFI::MemoryPointer.new(:double, ANGLES.size * STEPS * model.nq)
+      record = MuJoCo::MjBatchRecord.new
+      record.field = 'qpos'
+      record.buf = paths
+      failed = MuJoCo.mjb_rollout(batch, nil, 0, STEPS, nil, 0, record, 1)
+      puts "simulations: #{ANGLES.size}, failed: #{failed}, steps in total: #{ANGLES.size * STEPS}"
+  - pl: Dla każdego toru znajdź pierwszy punkt pod poziomem startu. Jego współrzędna X to zasięg rzutu.
+    en: For every path find the first point below the starting level. Its X coordinate is the range of the throw.
+    code: |
+
+      ranges = Array.new(ANGLES.size) do |index|
+        path = paths.get_array_of_double(index * STEPS * model.nq * 8, STEPS * model.nq)
+        path.each_slice(model.nq).find { |position| position[2].negative? }.first
+      end
+      best = ranges.each_index.max_by { |index| ranges[index] }
+      puts format('best angle: %.0f degrees, range: %.1f m', ANGLES[best], ranges[best])
+      puts format('45 degrees: %.1f m, without air: %.1f m', ranges[400], SPEED**2 / 9.81)
+
+      MuJoCo.mjb_delete_batch(batch)
+      MuJoCo.mj_delete_model(model)
+output: |
+  simulations: 800, failed: 0, steps in total: 640000
+  best angle: 38 degrees, range: 10.0 m
+  45 degrees: 9.8 m, without air: 40.8 m
+exercise:
+  pl: Rzuć szybciej, z prędkością 30 m/s. Opór rośnie z prędkością, więc najlepszy kąt będzie jeszcze mniejszy.
+  en: Throw faster, at 30 m/s. Resistance grows with speed, so the best angle will be even smaller.
+  from: SPEED = 20.0
+  to: SPEED = 30.0
+  output: |
+    simulations: 800, failed: 0, steps in total: 640000
+    best angle: 35 degrees, range: 13.0 m
+    45 degrees: 12.7 m, without air: 91.7 m

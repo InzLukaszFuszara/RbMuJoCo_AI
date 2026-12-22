@@ -1,0 +1,113 @@
+title:
+  pl: Kinematyka odwrotna
+  en: Inverse kinematics
+goal:
+  pl: Znajdziesz kąty przegubów, przy których koniec ramienia trafia w wybrany punkt.
+  en: You will find the joint angles at which the tip of an arm reaches a chosen point.
+steps:
+  - pl: Ramię ma trzy przeguby i porusza się w płaszczyźnie XZ. Zielona kula oznacza cel.
+    en: The arm has three joints and moves in the XZ plane. The green ball marks the target.
+    file: model.xml
+    code: |
+      <mujoco>
+        <default>
+          <joint axis="0 -1 0"/>
+          <geom size=".03" rgba=".3 .5 .8 1"/>
+        </default>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <site name="target" pos=".5 0 1.4" size=".05" rgba="0 .8 0 1"/>
+          <body pos="0 0 1">
+            <joint/>
+            <geom type="capsule" fromto="0 0 0 .4 0 0"/>
+            <body pos=".4 0 0">
+              <joint/>
+              <geom type="capsule" fromto="0 0 0 .3 0 0"/>
+              <body pos=".3 0 0">
+                <joint/>
+                <geom type="capsule" fromto="0 0 0 .2 0 0"/>
+                <site name="tip" pos=".2 0 0"/>
+              </body>
+            </body>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Jakobian to macierz, która mówi, jak przesunie się koniec ramienia, gdy każdy przegub drgnie o mały kąt.
+      `mj_jac_site` wpisuje ją do tablicy o wymiarach 3 × `nv`.
+    en: |
+      The Jacobian is a matrix that tells how the tip moves when each joint turns by a small angle.
+      `mj_jac_site` writes it into an array of 3 × `nv` numbers.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      tip = MuJoCo.mj_name2id(model, MuJoCo::MJOBJ_SITE, 'tip')
+      target = MuJoCo.mj_name2id(model, MuJoCo::MJOBJ_SITE, 'target')
+
+      def zeros(size) = Array.new(size, 0.0)
+
+      def jacobian(model, data, site)
+        zeros(3 * model.nv).tap { |matrix| MuJoCo.mj_jac_site(model, data, matrix, nil, site) }
+      end
+  - pl: |
+      Poprawkę kątów liczymy metodą tłumionych najmniejszych kwadratów: *Δq = Jᵀ(JJᵀ + λI)⁻¹e*, gdzie *e* to odległość
+      do celu. Mała liczba *λ* chroni przed gwałtownymi ruchami, gdy ramię jest wyprostowane.
+      Układ równań rozwiązuje rozkład Choleskiego.
+    en: |
+      We compute the correction of the angles with damped least squares: *Δq = Jᵀ(JJᵀ + λI)⁻¹e*, where *e* is the vector
+      to the target. The small number *λ* prevents violent moves when the arm is stretched out.
+      The Cholesky decomposition solves the system of equations.
+    code: |
+
+      def correction(jacobian, error, joints, damping: 0.01)
+        square = zeros(9)
+        MuJoCo.mju_mul_mat_mat_t(square, jacobian, jacobian, 3, joints, 3)
+        3.times { |index| square[index * 4] += damping }
+        MuJoCo.mju_chol_factor(square, 3, 0)
+        MuJoCo.mju_chol_solve(solution = zeros(3), square, error, 3)
+        zeros(joints).tap { |step| MuJoCo.mju_mul_mat_t_vec(step, jacobian, solution, 3, joints) }
+      end
+  - pl: |
+      Powtarzaj poprawki, aż błąd spadnie poniżej milimetra. `mj_integrate_pos` dodaje zmianę do `qpos` i działa
+      poprawnie także dla przegubów z kwaternionami. Tu nie ma symulacji: liczymy samą geometrię.
+    en: |
+      Repeat the corrections until the error drops below a millimetre. `mj_integrate_pos` adds the change to `qpos` and
+      also works for joints with quaternions. There is no simulation here: we only compute geometry.
+    code: |
+
+      data.qpos.replace([0.1, 0.1, 0.1])
+      50.times do |iteration|
+        MuJoCo.mj_forward(model, data)
+        error = data.site_xpos.row(target).zip(data.site_xpos.row(tip)).map { |goal, now| goal - now }
+        distance = MuJoCo.mju_norm3(error)
+        puts format('%2d: %6.1f mm', iteration, distance * 1000)
+        break if distance < 0.001
+
+        MuJoCo.mj_integrate_pos(model, data.qpos, correction(jacobian(model, data, tip), error, model.nv), 1)
+      end
+      puts "angles: #{data.qpos.map { |angle| angle.round(2) }}"
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |2
+   0:  452.8 mm
+   1:  139.8 mm
+   2:   16.1 mm
+   3:    1.2 mm
+   4:    0.1 mm
+  angles: [-0.1, 1.09, 0.9]
+exercise:
+  pl: Przenieś cel poniżej podstawy ramienia. Ile poprawek jest teraz potrzebnych?
+  en: Move the target below the base of the arm. How many corrections does it take now?
+  file: model.xml
+  from: pos=".5 0 1.4"
+  to: pos=".4 0 .5"
+  output: |2
+     0:  816.8 mm
+     1:  254.6 mm
+     2:   44.9 mm
+     3:    5.3 mm
+     4:    0.6 mm
+    angles: [-1.6, 0.92, 1.15]

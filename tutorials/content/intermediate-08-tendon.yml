@@ -1,0 +1,90 @@
+title:
+  pl: Lina i krążek
+  en: Rope and pulley
+goal:
+  pl: Zbudujesz maszynę Atwooda, czyli dwa ciężarki na linie, i porównasz ją z teorią.
+  en: You will build an Atwood machine, which is two weights on a rope, and compare it with theory.
+steps:
+  - pl: |
+      `spatial` to ścięgno, które biegnie przez kolejne punkty `site`, tutaj od lewego ciężarka przez dwa bloczki
+      do prawego. Samo ścięgno tylko mierzy długość. Dopiero więz `equality` sprawia, że lina się nie rozciąga.
+    en: |
+      `spatial` is a tendon that runs through a list of sites, here from the left weight over two blocks to the right one.
+      A tendon alone only measures its length. It is the `equality` constraint that keeps the rope from stretching.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <site name="block1" pos="-.2 0 2"/>
+          <site name="block2" pos=".2 0 2"/>
+          <body name="left" pos="-.2 0 1">
+            <joint type="slide" axis="0 0 1"/>
+            <geom type="box" size=".08 .08 .1" mass="3" rgba=".7 .2 .2 1"/>
+            <site name="left" pos="0 0 .1"/>
+          </body>
+          <body name="right" pos=".2 0 1">
+            <joint type="slide" axis="0 0 1"/>
+            <geom type="box" size=".08 .08 .07" mass="2" rgba=".2 .2 .7 1"/>
+            <site name="right" pos="0 0 .1"/>
+          </body>
+        </worldbody>
+        <tendon>
+          <spatial name="rope" width=".01" rgba=".9 .8 .5 1">
+            <site site="left"/>
+            <site site="block1"/>
+            <site site="block2"/>
+            <site site="right"/>
+          </spatial>
+        </tendon>
+        <equality>
+          <tendon name="fixed length" tendon1="rope"/>
+        </equality>
+      </mujoco>
+  - pl: |
+      Cięższy ciężarek ciągnie lżejszy w górę. Teoria podaje przyspieszenie *a = g(m₁ − m₂)/(m₁ + m₂)*.
+      `ten_length` to bieżąca długość liny.
+    en: |
+      The heavier weight pulls the lighter one up. Theory gives the acceleration *a = g(m₁ − m₂)/(m₁ + m₂)*.
+      `ten_length` is the current length of the rope.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      left, right = model.body_mass.to_a.last(2)
+      puts format('theory:     a = %.2f m/s^2', 9.81 * (left - right) / (left + right))
+
+      200.times { MuJoCo.mj_step(model, data) }
+      puts format('simulation: a = %.2f m/s^2', (-data.qvel[0] / data.time).round(2) + 0.0)
+      puts format('moved by: %.2f m and %.2f m', *data.qpos.map { |shift| shift.round(2) + 0.0 })
+      puts format('rope length: %.2f m', data.ten_length[0])
+  - pl: |
+      Więzy działają siłami, które MuJoCo zapisuje w `efc_force`. Tutaj jest tylko jeden więz, więc to po prostu naciąg liny.
+      Teoria: *2g·m₁m₂/(m₁ + m₂)*.
+    en: |
+      Constraints act through forces, which MuJoCo stores in `efc_force`. There is only one constraint here, so this is
+      simply the tension of the rope. Theory: *2g·m₁m₂/(m₁ + m₂)*.
+    code: |
+      puts format('tension: %.1f N, theory: %.1f N', data.efc_force[0].abs, 2 * 9.81 * left * right / (left + right))
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  theory:     a = 1.96 m/s^2
+  simulation: a = 1.96 m/s^2
+  moved by: -0.16 m and 0.16 m
+  rope length: 2.20 m
+  tension: 23.5 N, theory: 23.5 N
+exercise:
+  pl: Zrównoważ ciężarki. Układ powinien pozostać w spoczynku.
+  en: Balance the weights. The system should stay at rest.
+  file: model.xml
+  from: mass="3"
+  to: mass="2"
+  output: |
+    theory:     a = 0.00 m/s^2
+    simulation: a = 0.00 m/s^2
+    moved by: 0.00 m and 0.00 m
+    rope length: 2.20 m
+    tension: 19.6 N, theory: 19.6 N

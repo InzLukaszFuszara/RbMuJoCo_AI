@@ -1,0 +1,76 @@
+title:
+  pl: Ciało prowadzone z programu
+  en: A body guided by the program
+goal:
+  pl: Poprowadzisz klocek po okręgu niewidzialną ręką, tak jak robi to system przechwytywania ruchu.
+  en: You will guide a box around a circle with an invisible hand, as a motion capture system does.
+steps:
+  - pl: |
+      Ciało `mocap` nie podlega fizyce: jest tam, gdzie wskaże program. Więz `weld` łączy z nim zwykły klocek
+      jak miękka sprężyna, więc klocek podąża za celem, ale nadal może się zderzać z innymi przedmiotami.
+    en: |
+      A `mocap` body does not obey physics: it is wherever the program puts it. A `weld` constraint ties an ordinary box
+      to it like a soft spring, so the box follows the target but can still collide with other objects.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 0 3"/>
+          <geom type="plane" size="1 1 .1" rgba=".8 .8 .8 1"/>
+          <body name="hand" mocap="true" pos=".5 0 .3">
+            <geom type="sphere" size=".04" rgba="0 .8 0 .5" contype="0" conaffinity="0"/>
+          </body>
+          <body name="box" pos=".5 0 .3">
+            <freejoint/>
+            <geom type="box" size=".08 .08 .08" mass=".5" rgba=".8 .4 .1 1"/>
+          </body>
+        </worldbody>
+        <equality>
+          <weld body1="hand" body2="box" solref=".05 1"/>
+        </equality>
+      </mujoco>
+  - pl: |
+      Położenie prowadzącego zapisuje się w `data.mocap_pos`. Każde takie ciało ma w tej tablicy swój wiersz,
+      a jego numer podaje `body_mocapid`.
+    en: |
+      The position of the guide goes into `data.mocap_pos`. Every such body has its own row in this array,
+      and `body_mocapid` gives its number.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      hand, box = %w[hand box].map { |name| MuJoCo.mj_name2id(model, MuJoCo::MJOBJ_BODY, name) }
+      guide = data.mocap_pos.row(model.body_mocapid[hand])
+  - pl: Przesuwaj cel w każdym kroku. Pełny okrąg trwa dwie sekundy.
+    en: Move the target in every step. A full circle takes two seconds.
+    code: |
+
+      PERIOD = 2.0
+      4.times do
+        250.times do
+          angle = 2 * Math::PI * data.time / PERIOD
+          guide.replace([0.5 * Math.cos(angle), 0.5 * Math.sin(angle), 0.3])
+          MuJoCo.mj_step(model, data)
+        end
+        gap = MuJoCo.mju_dist3(guide, data.xpos.row(box))
+        puts format('t = %.1f s  hand %s  gap %.0f mm', data.time, guide.map { |value| value.round(1) + 0.0 }, gap * 1000)
+      end
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  t = 0.5 s  hand [0.0, 0.5, 0.3]  gap 154 mm
+  t = 1.0 s  hand [-0.5, 0.0, 0.3]  gap 154 mm
+  t = 1.5 s  hand [0.0, -0.5, 0.3]  gap 154 mm
+  t = 2.0 s  hand [0.5, 0.0, 0.3]  gap 154 mm
+exercise:
+  pl: Zwolnij ruch czterokrotnie. Klocek będzie bliżej prowadzącej go ręki.
+  en: Make the motion four times slower. The box will stay closer to the hand that guides it.
+  from: PERIOD = 2.0
+  to: PERIOD = 8.0
+  output: |
+    t = 0.5 s  hand [0.5, 0.2, 0.3]  gap 39 mm
+    t = 1.0 s  hand [0.4, 0.4, 0.3]  gap 39 mm
+    t = 1.5 s  hand [0.2, 0.5, 0.3]  gap 39 mm
+    t = 2.0 s  hand [0.0, 0.5, 0.3]  gap 39 mm

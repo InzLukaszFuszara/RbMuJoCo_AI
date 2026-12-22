@@ -1,0 +1,127 @@
+title:
+  pl: Optymalny regulator LQR
+  en: Optimal LQR controller
+goal:
+  pl: Policzysz optymalny regulator dla wahadła na wózku z pochodnych, które daje MuJoCo.
+  en: You will compute an optimal controller for a pendulum on a cart from the derivatives that MuJoCo provides.
+steps:
+  - pl: Silnik popycha tylko wózek, a zadaniem regulatora jest utrzymać pręt pionowo i wrócić wózkiem do środka.
+    en: The motor only pushes the cart. The controller has to keep the pole upright and bring the cart back to the centre.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <geom type="capsule" fromto="-2 0 1 2 0 1" size=".02" rgba=".6 .6 .6 1" contype="0" conaffinity="0"/>
+          <body name="cart" pos="0 0 1">
+            <joint name="slider" type="slide" axis="1 0 0" damping=".1"/>
+            <geom type="box" size=".15 .08 .06" mass="1" rgba=".2 .4 .8 1" contype="0" conaffinity="0"/>
+            <body name="pole">
+              <joint name="hinge" type="hinge" axis="0 1 0" damping=".002"/>
+              <geom type="capsule" fromto="0 0 0 0 0 .6" size=".02" mass=".2" rgba=".9 .6 .1 1" contype="0" conaffinity="0"/>
+            </body>
+          </body>
+        </worldbody>
+        <actuator>
+          <motor joint="slider" ctrlrange="-30 30"/>
+        </actuator>
+      </mujoco>
+  - pl: |
+      W pobliżu pionu układ jest prawie liniowy: *x′ = Ax + Bu*, gdzie *x* to położenia i prędkości.
+      `mjd_transition_fd` wyznacza macierze *A* i *B* metodą różnic skończonych wokół bieżącego stanu.
+    en: |
+      Near the vertical the system is almost linear: *x′ = Ax + Bu*, where *x* holds positions and velocities.
+      `mjd_transition_fd` finds the matrices *A* and *B* with finite differences around the current state.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      SIZE = 2 * model.nv
+
+      a = Array.new(SIZE * SIZE, 0.0)
+      b = Array.new(SIZE, 0.0)
+      MuJoCo.mj_forward(model, data)
+      MuJoCo.mjd_transition_fd(model, data, 1e-6, true, a, b, nil, nil)
+      puts "A: #{a.each_slice(SIZE).map { |row| row.map { |value| value.round(3) + 0.0 } }.inspect}"
+  - pl: |
+      Dwie krótkie metody pomocnicze ukrywają tablice na wyniki. Wymiary podajemy tak jak w matematyce.
+    en: |
+      Two short helper methods hide the arrays for the results. The dimensions are given as in mathematics.
+    code: |
+
+      # Product of an r x n matrix and an n x c matrix.
+      def multiply(left, right, r, n, c)
+        Array.new(r * c, 0.0).tap { |result| MuJoCo.mju_mul_mat_mat(result, left, right, r, n, c) }
+      end
+
+      def transpose(matrix, r, c)
+        Array.new(r * c, 0.0).tap { |result| MuJoCo.mju_transpose(result, matrix, r, c) }
+      end
+  - pl: |
+      LQR szuka wzmocnień *K*, które minimalizują sumę kar *xᵀQx + Ru²*. Macierz *P* opisuje koszt dojścia do celu.
+      Wyznacza ją równanie Riccatiego powtarzane, aż wynik przestanie się zmieniać:
+      *K = (R + BᵀPB)⁻¹BᵀPA* oraz *P = Q + AᵀP(A − BK)*. Mamy jedno wejście, więc odwracana macierz jest zwykłą liczbą.
+    en: |
+      LQR looks for gains *K* that minimise the sum of penalties *xᵀQx + Ru²*. The matrix *P* describes the cost of
+      reaching the goal. It comes from the Riccati equation, repeated until the result stops changing:
+      *K = (R + BᵀPB)⁻¹BᵀPA* and *P = Q + AᵀP(A − BK)*. There is one input, so the matrix to invert is a plain number.
+    code: |
+
+      weights = [10, 100, 1, 1]
+      effort = 0.1
+      q = Array.new(SIZE * SIZE) { |index| (index % (SIZE + 1)).zero? ? weights[index % SIZE].to_f : 0.0 }
+
+      gain = []
+      cost = q
+      10_000.times do
+        bp = multiply(b, cost, 1, SIZE, SIZE)
+        gain = multiply(bp, a, 1, SIZE, SIZE).map { |value| value / (effort + MuJoCo.mju_dot(bp, b, SIZE)) }
+        closed = a.zip(multiply(b, gain, SIZE, 1, SIZE)).map { |free, control| free - control }
+        updated = multiply(transpose(a, SIZE, SIZE), multiply(cost, closed, SIZE, SIZE, SIZE), SIZE, SIZE, SIZE)
+        updated = updated.zip(q).map(&:sum)
+        change = updated.zip(cost).map { |after, before| (after - before).abs }.max
+        cost = updated
+        break if change < 1e-6
+      end
+      puts "K: #{gain.map { |value| value.round(1) }}"
+  - pl: |
+      Teraz sprawdź regulator na pełnej, nieliniowej symulacji. Pręt zaczyna odchylony o 0,4 radiana, czyli 23 stopnie.
+    en: |
+      Now test the controller on the full, nonlinear simulation. The pole starts tilted by 0.4 radians, which is 23 degrees.
+    code: |
+
+      data.qpos[1] = 0.4
+      6.times do
+        puts format('t = %.1f s  cart %6.3f m  pole %6.3f rad', data.time, *data.qpos.map { |value| value.round(3) + 0.0 })
+        400.times do
+          data.ctrl[0] = -MuJoCo.mju_dot(gain, [*data.qpos, *data.qvel], SIZE)
+          MuJoCo.mj_step(model, data)
+        end
+      end
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  A: [[1.0, 0.0, 0.002, 0.0], [0.0, 1.0, 0.0, 0.002], [0.0, -0.003, 1.0, 0.0], [0.0, 0.055, 0.0, 1.0]]
+  K: [-9.8, -70.1, -11.3, -12.7]
+  t = 0.0 s  cart  0.000 m  pole  0.400 rad
+  t = 0.8 s  cart  0.426 m  pole -0.083 rad
+  t = 1.6 s  cart  0.186 m  pole  0.016 rad
+  t = 2.4 s  cart  0.036 m  pole  0.017 rad
+  t = 3.2 s  cart -0.006 m  pole  0.006 rad
+  t = 4.0 s  cart -0.007 m  pole  0.001 rad
+exercise:
+  pl: "Oszczędzaj energię: podnieś karę za sterowanie z 0,1 do 10. Wzmocnienia zmaleją, a wózek odjedzie dalej."
+  en: "Save energy: raise the penalty for control from 0.1 to 10. The gains shrink and the cart travels further."
+  from: effort = 0.1
+  to: effort = 10
+  output: |
+    A: [[1.0, 0.0, 0.002, 0.0], [0.0, 1.0, 0.0, 0.002], [0.0, -0.003, 1.0, 0.0], [0.0, 0.055, 0.0, 1.0]]
+    K: [-1.0, -30.5, -2.1, -5.8]
+    t = 0.0 s  cart  0.000 m  pole  0.400 rad
+    t = 0.8 s  cart  0.828 m  pole -0.119 rad
+    t = 1.6 s  cart  1.021 m  pole -0.068 rad
+    t = 2.4 s  cart  0.774 m  pole -0.012 rad
+    t = 3.2 s  cart  0.450 m  pole  0.012 rad
+    t = 4.0 s  cart  0.197 m  pole  0.017 rad

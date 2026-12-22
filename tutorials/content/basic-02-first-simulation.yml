@@ -1,0 +1,83 @@
+title:
+  pl: Pierwsza symulacja
+  en: Your first simulation
+goal:
+  pl: Upuścisz kulę na podłogę i odczytasz jej wysokość w kolejnych chwilach.
+  en: You will drop a ball on the floor and read its height as time passes.
+steps:
+  - pl: |
+      Świat opisuje się w formacie MJCF, czyli w pliku XML. Ten model ma podłogę i kulę o promieniu 0,1 m,
+      zawieszoną metr nad ziemią. `freejoint` pozwala kuli poruszać się swobodnie. Bez niego wisiałaby w miejscu.
+    en: |
+      The world is described in MJCF, which is an XML file. This model has a floor and a ball with a radius of 0.1 m,
+      one metre above the ground. `freejoint` lets the ball move freely. Without it the ball would hang in place.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 0 3"/>
+          <geom type="plane" size="2 2 .1" rgba=".8 .8 .8 1"/>
+          <body name="ball" pos="0 0 1">
+            <freejoint/>
+            <geom type="sphere" size=".1" rgba=".8 .2 .2 1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Wczytaj model. MuJoCo dzieli symulację na dwie części: `model` to niezmienny opis świata,
+      a `data` to jego bieżący stan, na przykład czas, położenia i prędkości.
+    en: |
+      Load the model. MuJoCo splits a simulation in two: `model` is the fixed description of the world,
+      and `data` is its current state, such as time, positions and velocities.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, nil, 0)
+      data = MuJoCo.mj_make_data(model)
+  - pl: |
+      `mj_step` przesuwa świat o jeden krok, domyślnie o 0,002 s. Pięćdziesiąt kroków to 0,1 s.
+      Trzecia liczba w `data.qpos` to wysokość środka kuli.
+    en: |
+      `mj_step` moves the world forward by one step, 0.002 s by default. Fifty steps make 0.1 s.
+      The third number in `data.qpos` is the height of the centre of the ball.
+    code: |
+
+      8.times do
+        50.times { MuJoCo.mj_step(model, data) }
+        puts format('t = %.1f s  height = %.2f m', data.time, data.qpos[2])
+      end
+  - pl: |
+      Pamięcią zarządza biblioteka C, więc po pracy trzeba ją zwolnić. Najpierw stan, potem model.
+    en: |
+      The memory belongs to the C library, so you have to free it when you are done. First the state, then the model.
+    code: |
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  t = 0.1 s  height = 0.95 m
+  t = 0.2 s  height = 0.80 m
+  t = 0.3 s  height = 0.56 m
+  t = 0.4 s  height = 0.21 m
+  t = 0.5 s  height = 0.09 m
+  t = 0.6 s  height = 0.10 m
+  t = 0.7 s  height = 0.10 m
+  t = 0.8 s  height = 0.10 m
+after:
+  pl: Kula przyspiesza, a potem leży na podłodze. Jej środek jest wtedy na wysokości promienia.
+  en: The ball speeds up and then rests on the floor. Its centre is then as high as its radius.
+exercise:
+  pl: Podnieś kulę na wysokość 2 m. Czy zdąży spaść w ciągu 0,8 s?
+  en: Raise the ball to 2 m. Will it reach the floor within 0.8 s?
+  file: model.xml
+  from: <body name="ball" pos="0 0 1">
+  to: <body name="ball" pos="0 0 2">
+  output: |
+    t = 0.1 s  height = 1.95 m
+    t = 0.2 s  height = 1.80 m
+    t = 0.3 s  height = 1.56 m
+    t = 0.4 s  height = 1.21 m
+    t = 0.5 s  height = 0.77 m
+    t = 0.6 s  height = 0.23 m
+    t = 0.7 s  height = 0.09 m
+    t = 0.8 s  height = 0.10 m

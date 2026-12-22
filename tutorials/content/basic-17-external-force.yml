@@ -1,0 +1,67 @@
+title:
+  pl: Siła zewnętrzna
+  en: External force
+goal:
+  pl: Popchniesz krążek na lodzie i sprawdzisz drugą zasadę dynamiki Newtona.
+  en: You will push a puck on ice and check Newton's second law.
+steps:
+  - pl: Dwa przeguby `slide` pozwalają krążkowi ślizgać się po płaszczyźnie bez tarcia.
+    en: Two `slide` joints let the puck glide over a plane without friction.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 0 3"/>
+          <geom type="plane" size="3 2 .1" rgba=".85 .93 1 1" contype="0" conaffinity="0"/>
+          <body name="puck" pos="0 0 .03">
+            <joint type="slide" axis="1 0 0"/>
+            <joint type="slide" axis="0 1 0"/>
+            <geom type="cylinder" size=".1 .03" mass="0.5" rgba=".1 .1 .1 1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      `data.xfrc_applied` ma dla każdego ciała sześć liczb: siłę i moment siły. Siła działa w każdym kroku,
+      dopóki jej nie wyzerujesz.
+    en: |
+      `data.xfrc_applied` has six numbers for every body: force and torque. The force acts in every step
+      until you set it back to zero.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      puck = MuJoCo.mj_name2id(model, MuJoCo::MJOBJ_BODY, 'puck')
+
+      def report(label, data)
+        puts format('%-9s position %.2f m  velocity %.2f m/s', label, data.qpos[0], data.qvel[0])
+      end
+  - pl: |
+      Siła 1 N działa na masę 0,5 kg, więc przyspieszenie wynosi 2 m/s². Po pół sekundy prędkość powinna być równa 1 m/s.
+      Potem siła znika, a krążek sunie dalej ze stałą prędkością.
+    en: |
+      A force of 1 N acts on a mass of 0.5 kg, so the acceleration is 2 m/s². After half a second the speed should be 1 m/s.
+      Then the force disappears and the puck glides on at a constant speed.
+    code: |
+
+      data.xfrc_applied.row(puck)[0] = 1.0
+      250.times { MuJoCo.mj_step(model, data) }
+      report('pushing', data)
+
+      data.xfrc_applied.row(puck)[0] = 0.0
+      250.times { MuJoCo.mj_step(model, data) }
+      report('gliding', data)
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  pushing   position 0.25 m  velocity 1.00 m/s
+  gliding   position 0.75 m  velocity 1.00 m/s
+exercise:
+  pl: Popchnij krążek dwa razy mocniej.
+  en: Push the puck twice as hard.
+  from: data.xfrc_applied.row(puck)[0] = 1.0
+  to: data.xfrc_applied.row(puck)[0] = 2.0
+  output: |
+    pushing   position 0.50 m  velocity 2.00 m/s
+    gliding   position 1.50 m  velocity 2.00 m/s

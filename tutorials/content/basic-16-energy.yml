@@ -1,0 +1,73 @@
+title:
+  pl: Energia wahadła
+  en: Energy of a pendulum
+goal:
+  pl: Zobaczysz, jak energia potencjalna zamienia się w kinetyczną, i sprawdzisz, czy suma się zgadza.
+  en: You will see potential energy turn into kinetic energy and check whether the sum stays the same.
+steps:
+  - pl: |
+      MuJoCo liczy energię tylko wtedy, gdy włączysz ją flagą `energy`. Metoda całkowania `RK4` dobrze zachowuje energię.
+      Pręt leży wzdłuż osi X, więc wahadło startuje poziomo.
+    en: |
+      MuJoCo computes energy only when you turn it on with the `energy` flag. The `RK4` integrator preserves energy well.
+      The pendulum starts horizontally, because its rod lies along the X axis.
+    file: model.xml
+    code: |
+      <mujoco>
+        <option integrator="RK4">
+          <flag energy="enable"/>
+        </option>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <body pos="0 0 1">
+            <joint type="hinge" axis="0 1 0"/>
+            <geom type="capsule" fromto="0 0 0 .8 0 0" size=".03" mass="1" rgba=".6 .3 .7 1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      `data.energy` ma dwie liczby: energię potencjalną i kinetyczną, w dżulach.
+    en: |
+      `data.energy` holds two numbers: potential and kinetic energy, in joules.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      MuJoCo.mj_forward(model, data)
+
+      puts ' time  potential  kinetic    total'
+      6.times do
+        potential, kinetic = data.energy.to_a
+        puts format('%4.1f s  %7.3f  %7.3f  %7.3f', data.time, potential, kinetic, potential + kinetic)
+        50.times { MuJoCo.mj_step(model, data) }
+        MuJoCo.mj_forward(model, data)
+      end
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |2
+   time  potential  kinetic    total
+   0.0 s    9.810    0.000    9.810
+   0.1 s    9.459    0.351    9.810
+   0.2 s    8.440    1.370    9.810
+   0.3 s    7.025    2.785    9.810
+   0.4 s    5.987    3.823    9.810
+   0.5 s    6.146    3.664    9.810
+after:
+  pl: Ostatnia kolumna się nie zmienia, więc symulacja nie gubi ani nie dodaje energii.
+  en: The last column does not change, so the simulation neither loses nor adds energy.
+exercise:
+  pl: Dodaj do zawiasu opór. Energia będzie teraz uciekać.
+  en: Add damping to the hinge. Now the energy will leak away.
+  file: model.xml
+  from: axis="0 1 0"
+  to: axis="0 1 0" damping=".2"
+  output: |2
+     time  potential  kinetic    total
+     0.0 s    9.810    0.000    9.810
+     0.1 s    9.470    0.320    9.790
+     0.2 s    8.516    1.146    9.662
+     0.3 s    7.214    2.146    9.360
+     0.4 s    6.151    2.751    8.902
+     0.5 s    5.917    2.492    8.410

@@ -1,0 +1,91 @@
+title:
+  pl: Zapis stanu i warianty przyszłości
+  en: Saved state and alternative futures
+goal:
+  pl: Zapiszesz stan symulacji, wypróbujesz z niego kilka decyzji i wybierzesz najlepszą.
+  en: You will save the state of a simulation, try several decisions from it and choose the best one.
+steps:
+  - pl: Wózek ma dojechać do punktu *x* = 1 m. Napędza go siła, a hamuje niewielki opór.
+    en: A cart should reach the point *x* = 1 m. A force drives it and a small resistance slows it down.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -1 3"/>
+          <geom type="plane" size="3 1 .1" rgba=".8 .8 .8 1" contype="0" conaffinity="0"/>
+          <site name="goal" pos="1 0 .01" size=".08 .08 .01" type="cylinder" rgba="0 .8 0 1"/>
+          <body pos="0 0 .1">
+            <joint name="track" type="slide" axis="1 0 0" damping="1"/>
+            <geom type="box" size=".15 .1 .05" mass="1" rgba=".8 .3 .3 1"/>
+          </body>
+        </worldbody>
+        <actuator>
+          <motor joint="track"/>
+        </actuator>
+      </mujoco>
+  - pl: |
+      `mj_get_state` kopiuje stan do zwykłej tablicy, a `mj_set_state` go przywraca. `MJSTATE_FULLPHYSICS` wybiera
+      wszystko, co wpływa na dalszy ruch: czas, położenia, prędkości i stan napędów.
+    en: |
+      `mj_get_state` copies the state into an ordinary array, and `mj_set_state` restores it. `MJSTATE_FULLPHYSICS`
+      picks everything that affects the motion to come: time, positions, velocities and actuator states.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      PARTS = MuJoCo::MJSTATE_FULLPHYSICS
+
+      data.qvel[0] = -0.5
+      100.times { MuJoCo.mj_step(model, data) }
+      saved = Array.new(MuJoCo.mj_state_size(model, PARTS), 0.0)
+      MuJoCo.mj_get_state(model, data, saved, PARTS)
+      puts format('saved: t = %.1f s, x = %.3f m', data.time, data.qpos[0])
+  - pl: Wypróbuj pięć sił. Każda próba zaczyna się od tego samego zapisanego stanu.
+    en: Try five forces. Every attempt starts from the same saved state.
+    code: |
+
+      errors = [1, 2, 3, 4, 5].to_h do |force|
+        MuJoCo.mj_set_state(model, data, saved, PARTS)
+        data.ctrl[0] = force
+        500.times { MuJoCo.mj_step(model, data) }
+        puts format('force %.1f N: x = %.3f m', force, data.qpos[0])
+        [force, (data.qpos[0] - 1).abs]
+      end
+      puts "best force: #{errors.min_by(&:last).first} N"
+  - pl: |
+      Na koniec wróć do zapisu i upewnij się, że nic się nie zmieniło. Na tym pomyśle opiera się sterowanie predykcyjne
+      z poziomu eksperckiego.
+    en: |
+      Finally return to the saved state and make sure nothing has changed. Predictive control from the expert level is
+      built on this idea.
+    code: |
+
+      MuJoCo.mj_set_state(model, data, saved, PARTS)
+      puts format('back: t = %.1f s, x = %.3f m', data.time, data.qpos[0])
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  saved: t = 0.2 s, x = -0.091 m
+  force 1.0 N: x = 0.019 m
+  force 2.0 N: x = 0.387 m
+  force 3.0 N: x = 0.756 m
+  force 4.0 N: x = 1.124 m
+  force 5.0 N: x = 1.492 m
+  best force: 4 N
+  back: t = 0.2 s, x = -0.091 m
+exercise:
+  pl: Szukaj dokładniej, co 0,1 N wokół najlepszego wyniku.
+  en: Search more finely, every 0.1 N around the best result.
+  from: "[1, 2, 3, 4, 5]"
+  to: "[3.5, 3.6, 3.7, 3.8, 3.9]"
+  output: |
+    saved: t = 0.2 s, x = -0.091 m
+    force 3.5 N: x = 0.940 m
+    force 3.6 N: x = 0.976 m
+    force 3.7 N: x = 1.013 m
+    force 3.8 N: x = 1.050 m
+    force 3.9 N: x = 1.087 m
+    best force: 3.7 N
+    back: t = 0.2 s, x = -0.091 m

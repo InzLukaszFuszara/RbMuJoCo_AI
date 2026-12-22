@@ -1,0 +1,71 @@
+title:
+  pl: Krok czasu i dokładność
+  en: Time step and accuracy
+goal:
+  pl: Porównasz symulację spadku ze wzorem z fizyki i zobaczysz, jak krok czasu wpływa na błąd.
+  en: You will compare a simulated fall with the physics formula and see how the time step affects the error.
+steps:
+  - pl: Kula spada w pustym świecie, więc nic nie przerywa ruchu.
+    en: The ball falls in an empty world, so nothing interrupts the motion.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <body pos="0 0 10">
+            <freejoint/>
+            <geom size=".1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Po czasie *t* kula powinna przebyć drogę *g·t²/2*. Dla *g* = 9,81 m/s² i jednej sekundy jest to 4,905 m.
+    en: |
+      After time *t* the ball should have travelled *g·t²/2*. For *g* = 9.81 m/s² and one second that is 4.905 m.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      expected = 9.81 / 2
+  - pl: |
+      Krok czasu to `model.opt.timestep`. Można go zmieniać w działającym programie.
+      Przed każdą próbą `mj_reset_data` przywraca stan początkowy.
+    en: |
+      The time step is `model.opt.timestep`. You can change it while the program is running.
+      Before each run `mj_reset_data` restores the initial state.
+    code: |
+
+      { 0.01 => 100, 0.002 => 500, 0.0005 => 2000 }.each do |timestep, steps|
+        model.opt.timestep = timestep
+        MuJoCo.mj_reset_data(model, data)
+        steps.times { MuJoCo.mj_step(model, data) }
+        distance = 10 - data.qpos[2]
+        puts format('step %.4f s  distance %.4f m  error %.4f m', timestep, distance, (distance - expected).abs)
+      end
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  step 0.0100 s  distance 4.9540 m  error 0.0490 m
+  step 0.0020 s  distance 4.9148 m  error 0.0098 m
+  step 0.0005 s  distance 4.9075 m  error 0.0025 m
+after:
+  pl: |
+    Pięć razy krótszy krok daje pięć razy mniejszy błąd, ale wymaga pięciu razy więcej obliczeń.
+    Domyślne 0,002 s jest rozsądnym kompromisem dla większości modeli.
+  en: |
+    A step five times shorter gives an error five times smaller, but takes five times more computation.
+    The default of 0.002 s is a sensible compromise for most models.
+exercise:
+  pl: |
+    Zmień metodę całkowania na dokładniejszą metodę Rungego-Kutty. Ustaw ją zaraz po wczytaniu stanu.
+  en: |
+    Switch to the Runge-Kutta method of integration, which is more accurate. Set it right after creating the state.
+  from: expected = 9.81 / 2
+  to: |-
+    expected = 9.81 / 2
+    model.opt.integrator = MuJoCo::MJINT_RK4
+  output: |
+    step 0.0100 s  distance 4.9050 m  error 0.0000 m
+    step 0.0020 s  distance 4.9050 m  error 0.0000 m
+    step 0.0005 s  distance 4.9050 m  error 0.0000 m

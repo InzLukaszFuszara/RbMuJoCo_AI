@@ -1,0 +1,139 @@
+title:
+  pl: Identyfikacja parametrów z pomiarów
+  en: Identifying parameters from measurements
+goal:
+  pl: Odzyskasz sztywność sprężyny i tłumienie z zaszumionego nagrania ruchu.
+  en: You will recover the stiffness of a spring and its damping from a noisy recording of motion.
+steps:
+  - pl: |
+      Klocek na sprężynie. Wartości w pliku to tylko pierwsze przypuszczenie: sztywność 20 N/m i tłumienie 1 Ns/m.
+    en: |
+      A box on a spring. The values in the file are only a first guess: stiffness 20 N/m and damping 1 Ns/m.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -1 2"/>
+          <geom type="plane" size="1 .5 .1" rgba=".8 .8 .8 1" contype="0" conaffinity="0"/>
+          <body pos="0 0 .1">
+            <joint type="slide" axis="1 0 0" stiffness="20" damping="1"/>
+            <geom type="box" size=".1 .1 .1" mass="1" rgba=".3 .6 .5 1" contype="0" conaffinity="0"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Metoda `simulate` ustawia parametry w modelu i zwraca położenia co 0,02 s. Model można zmieniać bez ponownego
+      wczytywania, co przy wielu próbach oszczędza dużo czasu.
+    en: |
+      The method `simulate` sets the parameters in the model and returns positions every 0.02 s. The model can be changed
+      without loading it again, which saves a lot of time over many attempts.
+    code: |
+      require 'rb_mujoco'
+
+      SAMPLES = 100
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+
+      def simulate(model, data, parameters)
+        model.jnt_stiffness[0], model.dof_damping[0] = parameters
+        MuJoCo.mj_reset_data(model, data)
+        data.qpos[0] = 0.3
+        Array.new(SAMPLES) do
+          10.times { MuJoCo.mj_step(model, data) }
+          data.qpos[0]
+        end
+      end
+  - pl: |
+      Zamiast prawdziwego czujnika użyj symulacji ze znanymi parametrami i dodaj szum o wielkości do 2 mm.
+      Dzięki temu na końcu sprawdzisz, czy metoda działa.
+    en: |
+      Instead of a real sensor, use a simulation with known parameters and add noise of up to 2 mm.
+      This way you can check at the end whether the method works.
+    code: |
+
+      TRUTH = [45.0, 0.6].freeze
+      random = Random.new(1)
+      measured = simulate(model, data, TRUTH).map { |position| position + random.rand(-0.002..0.002) }
+  - pl: |
+      Metoda Gaussa-Newtona pyta, jak zmieni się każdy pomiar, gdy lekko poruszymy parametrem.
+      Z tych pochodnych *J* i błędów *r* powstaje mały układ równań *(JᵀJ)Δ = Jᵀr*, a jego rozwiązanie to poprawka.
+    en: |
+      The Gauss-Newton method asks how every measurement changes when a parameter is nudged.
+      These derivatives *J* and the errors *r* form a small system of equations *(JᵀJ)Δ = Jᵀr*, and its solution is the
+      correction.
+    code: |
+
+      # One column of derivatives per parameter.
+      def sensitivities(model, data, parameters, predicted)
+        parameters.each_index.map do |index|
+          nudge = parameters[index] * 1e-4
+          moved = parameters.dup.tap { |copy| copy[index] += nudge }
+          simulate(model, data, moved).zip(predicted).map { |after, before| (after - before) / nudge }
+        end
+      end
+
+      def correction(columns, errors)
+        square = columns.product(columns).map { |one, other| MuJoCo.mju_dot(one, other, SAMPLES) }
+        slope = columns.map { |column| MuJoCo.mju_dot(column, errors, SAMPLES) }
+        MuJoCo.mju_chol_factor(square, 2, 0)
+        [0.0, 0.0].tap { |solution| MuJoCo.mju_chol_solve(solution, square, slope, 2) }
+      end
+  - pl: |
+      Powtarzaj poprawki. Parametr nie może się zmienić naraz o więcej niż 30%, bo daleko od rozwiązania
+      pochodne mogą prowadzić w złą stronę.
+    en: |
+      Repeat the corrections. A parameter may not change by more than 30% at a time, because far from the solution the
+      derivatives can lead in the wrong direction.
+    code: |
+
+      parameters = [20.0, 1.0]
+      12.times do |round|
+        predicted = simulate(model, data, parameters)
+        errors = measured.zip(predicted).map { |real, model_value| real - model_value }
+        rms = Math.sqrt(errors.sum { |value| value**2 } / SAMPLES)
+        puts format('%2d: stiffness %5.2f  damping %.3f  error %6.2f mm', round, *parameters, rms * 1000)
+
+        steps = correction(sensitivities(model, data, parameters, predicted), errors)
+        parameters = parameters.zip(steps).map { |value, step| value + step.clamp(-0.3 * value, 0.3 * value) }
+      end
+      puts "truth: stiffness #{TRUTH[0]}, damping #{TRUTH[1]}"
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |2
+   0: stiffness 20.00  damping 1.000  error 211.83 mm
+   1: stiffness 25.68  damping 1.300  error 182.85 mm
+   2: stiffness 33.39  damping 1.690  error 129.19 mm
+   3: stiffness 43.40  damping 2.197  error  86.17 mm
+   4: stiffness 48.28  damping 1.538  error  58.97 mm
+   5: stiffness 42.66  damping 1.077  error  45.12 mm
+   6: stiffness 45.91  damping 0.754  error  14.29 mm
+   7: stiffness 44.93  damping 0.596  error   1.55 mm
+   8: stiffness 45.02  damping 0.601  error   1.15 mm
+   9: stiffness 45.02  damping 0.601  error   1.15 mm
+  10: stiffness 45.02  damping 0.601  error   1.15 mm
+  11: stiffness 45.02  damping 0.601  error   1.15 mm
+  truth: stiffness 45.0, damping 0.6
+after:
+  pl: Pozostały błąd około 1 mm to już tylko szum pomiaru, którego żaden parametr nie usunie.
+  en: The remaining error of about 1 mm is only measurement noise, which no parameter can remove.
+exercise:
+  pl: Zwiększ szum do 2 cm. Metoda nadal znajdzie dobre wartości, tylko mniej dokładne.
+  en: Increase the noise to 2 cm. The method still finds good values, only less accurate ones.
+  from: random.rand(-0.002..0.002)
+  to: random.rand(-0.02..0.02)
+  output: |2
+     0: stiffness 20.00  damping 1.000  error 211.99 mm
+     1: stiffness 25.54  damping 1.300  error 184.32 mm
+     2: stiffness 33.21  damping 1.690  error 131.71 mm
+     3: stiffness 43.17  damping 2.197  error  87.71 mm
+     4: stiffness 49.20  damping 1.538  error  61.56 mm
+     5: stiffness 42.44  damping 1.077  error  49.17 mm
+     6: stiffness 46.27  damping 0.754  error  18.82 mm
+     7: stiffness 45.14  damping 0.603  error  11.51 mm
+     8: stiffness 45.25  damping 0.605  error  11.46 mm
+     9: stiffness 45.25  damping 0.605  error  11.46 mm
+    10: stiffness 45.25  damping 0.605  error  11.46 mm
+    11: stiffness 45.25  damping 0.605  error  11.46 mm
+    truth: stiffness 45.0, damping 0.6

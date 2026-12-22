@@ -53,4 +53,26 @@ end
 desc 'Take a screenshot of the viewer after every mouse and keyboard step'
 task(:visual) { ruby 'test/visual/scenario.rb' }
 
+namespace :tutorials do
+  site = 'tutorials/site'
+
+  desc 'Draw the pictures and build the page with the tutorials in tutorials/dist'
+  task build: %i[pictures page]
+
+  desc 'Draw the pictures for the tutorials'
+  task(:pictures) { ruby '-Ilib', 'tutorials/tools/preview.rb' }
+
+  desc 'Build the page without drawing the pictures again'
+  task :page do
+    sh 'npm ci', chdir: site unless Dir.exist?("#{site}/node_modules")
+    sh 'npm run build', chdir: site
+  end
+
+  desc 'Carry out every tutorial like a user, in both languages (Cucumber)'
+  task(:test) { sh 'cucumber' }
+
+  desc 'Install the libraries and the gem as the first tutorial says, needs the internet'
+  task(:install_test) { sh 'cucumber -P --publish-quiet features/instalacja.feature' }
+end
+
 task default: %i[rubocop test]

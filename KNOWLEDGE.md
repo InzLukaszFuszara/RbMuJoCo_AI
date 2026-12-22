@@ -62,6 +62,17 @@ Zasady projektu `rb_mujoco`. Obowiązują ludzi i AI.
 - Test wizualny interfejsu opisuje [VISUAL.md](VISUAL.md): jak robić sekwencje zrzutów ekranu po każdym kroku myszki
   i klawiatury oraz jak AI opisuje je w kategoriach INFO, WARNING i ERROR. Obowiązuje przy każdej zmianie w GUI.
 
+## Tutoriale
+
+- Źródłem jest `tutorials/content/<poziom>-<numer>-<nazwa>.yml`: teksty `pl` i `en`, wspólny kod i oczekiwany wynik.
+  Kolejne fragmenty tego samego pliku strona dopisuje na końcu, a `exercise` zawiera zamianę `from` na `to`.
+- Strona w React i Bootstrap jest w `tutorials/site/`, a zbudowana w `tutorials/dist/`. Katalog `dist` jest w repozytorium,
+  bo strona ma się otwierać z dysku. Po każdej zmianie treści lub strony trzeba wykonać `rake tutorials:build`.
+- `features/` sprawdza tutoriale przez Cucumber. Test czyta kod ze zbudowanej strony w przeglądarce, zapisuje pliki
+  w pustym katalogu, uruchamia podane polecenie i porównuje wynik, a potem powtarza to po zmianie z ćwiczenia.
+- Nowy tutorial trzeba dopisać do tabel z przykładami w `features/tutoriale_*.feature`.
+- Wyniki w tutorialach nie mogą zależeć od szybkości komputera ani liczby rdzeni. Liczby losowe mają stałe ziarno.
+
 ## Renderowanie
 
 - Okna i kontrolki powstają w GTK 4.

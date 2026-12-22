@@ -1,0 +1,88 @@
+title:
+  pl: Robot z gotowych części
+  en: A robot from ready-made parts
+goal:
+  pl: Dołączysz ten sam model ramienia do tułowia dwa razy, bez kopiowania kodu XML.
+  en: You will attach the same arm model to a torso twice, without copying any XML.
+steps:
+  - pl: Ramię jest osobnym, kompletnym modelem.
+    en: The arm is a separate, complete model.
+    file: arm.xml
+    code: |
+      <mujoco model="arm">
+        <worldbody>
+          <body name="arm">
+            <joint name="shoulder" axis="0 1 0" damping="2"/>
+            <geom name="arm" type="capsule" fromto="0 0 0 0 0 -.4" size=".04" rgba=".8 .5 .2 1"/>
+          </body>
+        </worldbody>
+        <actuator>
+          <position name="servo" joint="shoulder" kp="50"/>
+        </actuator>
+      </mujoco>
+  - pl: Tułów ma dwa miejsca na ramiona, oznaczone punktami `site`.
+    en: The torso has two places for arms, marked with sites.
+    file: model.xml
+    code: |
+      <mujoco model="robot">
+        <worldbody>
+          <light pos="1 -1 3"/>
+          <body name="torso" pos="0 0 1">
+            <geom name="torso" type="box" size=".1 .2 .3" rgba=".3 .4 .6 1"/>
+            <site name="left" pos="0 .26 .25"/>
+            <site name="right" pos="0 -.26 .25"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      `mj_parse_xml` wczytuje plik jako `MjSpec`, czyli model do edycji. `mjs_attach` dołącza ciało z jednego modelu
+      do punktu w drugim. Przedrostek chroni przed powtórzeniem nazw. Razem z ciałem przechodzi jego napęd.
+    en: |
+      `mj_parse_xml` reads a file as an `MjSpec`, which is an editable model. `mjs_attach` attaches a body from one model
+      to a site in another. The prefix prevents repeated names. The actuator comes along with the body.
+    code: |
+      require 'rb_mujoco'
+
+      def parse(path) = MuJoCo.mj_parse_xml(path, nil, error = +'', 1000) || abort(error)
+
+      robot = parse('model.xml')
+      %w[left right].each do |side|
+        arm = parse('arm.xml')
+        site = MuJoCo.mjs_find_element(robot, MuJoCo::MJOBJ_SITE, side)
+        body = MuJoCo.mjs_find_body(arm, 'arm').element
+        MuJoCo.mjs_attach(site, body, "#{side}-", '') or abort MuJoCo.mjs_get_error(robot)
+        MuJoCo.mj_delete_spec(arm)
+      end
+  - pl: Skompiluj robota i sprawdź nazwy. Potem unieś lewe ramię.
+    en: Compile the robot and check the names. Then raise the left arm.
+    code: |
+
+      model = MuJoCo.mj_compile(robot, nil) or abort MuJoCo.mjs_get_error(robot)
+      data = MuJoCo.mj_make_data(model)
+      joints = Array.new(model.njnt) { |id| MuJoCo.mj_id2name(model, MuJoCo::MJOBJ_JOINT, id) }
+      puts "joints: #{joints.join(', ')}"
+      puts "actuators: #{model.nu}"
+
+      data.ctrl[MuJoCo.mj_name2id(model, MuJoCo::MJOBJ_ACTUATOR, 'left-servo')] = -1.5
+      2000.times { MuJoCo.mj_step(model, data) }
+      joints.each_with_index { |name, id| puts format('%-14s %5.2f rad', name, data.qpos[id].round(2) + 0.0) }
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+      MuJoCo.mj_delete_spec(robot)
+output: |
+  joints: left-shoulder, right-shoulder
+  actuators: 2
+  left-shoulder  -1.41 rad
+  right-shoulder  0.00 rad
+exercise:
+  pl: Wydłuż ramię w pliku `arm.xml` do 0,6 m. Zmieni się w obu miejscach naraz, a serwo będzie miało większy błąd.
+  en: Make the arm in `arm.xml` 0.6 m long. It changes in both places at once, and the servo has a larger error.
+  file: arm.xml
+  from: fromto="0 0 0 0 0 -.4"
+  to: fromto="0 0 0 0 0 -.6"
+  output: |
+    joints: left-shoulder, right-shoulder
+    actuators: 2
+    left-shoulder  -1.31 rad
+    right-shoulder  0.00 rad

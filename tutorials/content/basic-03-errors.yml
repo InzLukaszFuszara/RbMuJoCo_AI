@@ -1,0 +1,59 @@
+title:
+  pl: Błędy w modelu
+  en: Errors in a model
+goal:
+  pl: Dowiesz się z komunikatu MuJoCo, w którym wierszu modelu jest błąd.
+  en: You will learn from the MuJoCo message which line of the model is wrong.
+steps:
+  - pl: Ten model celowo zawiera literówkę. Atrybut `sise` nie istnieje.
+    en: This model has a typo on purpose. There is no attribute called `sise`.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <body>
+            <geom type="sphere" sise=".1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Trzeci argument `mj_load_xml` to tekst, do którego C wpisze komunikat, a czwarty to jego największa długość.
+      Zapis `+''` tworzy pusty tekst, który można zmieniać.
+      Gdy modelu nie da się wczytać, funkcja zwraca `nil`.
+    en: |
+      The third argument of `mj_load_xml` is a string for the message from C, and the fourth is its maximum length.
+      `+''` creates an empty string that can be changed.
+      When the model cannot be loaded, the function returns `nil`.
+    code: |
+      require 'rb_mujoco'
+
+      error = +''
+      model = MuJoCo.mj_load_xml('model.xml', nil, error, 1000)
+  - pl: |
+      Sprawdzaj wynik przed użyciem modelu. W następnych tutorialach zobaczysz krótszy zapis tego samego:
+      `model = MuJoCo.mj_load_xml(...) or abort error`.
+    en: |
+      Check the result before you use the model. In the next tutorials you will see a shorter form of the same:
+      `model = MuJoCo.mj_load_xml(...) or abort error`.
+    code: |
+
+      if model
+        puts "Model is correct, bodies: #{model.nbody}"
+        MuJoCo.mj_delete_model(model)
+      else
+        puts error
+      end
+output: |
+  XML Error: Schema violation: unrecognized attribute: 'sise'
+  Element 'geom', line 4
+after:
+  pl: Komunikat podaje nazwę błędnego atrybutu, element i numer wiersza.
+  en: The message gives the name of the wrong attribute, the element and the line number.
+exercise:
+  pl: Popraw literówkę i uruchom program ponownie. Świat też liczy się jako ciało, dlatego są dwa.
+  en: Fix the typo and run the program again. The world counts as a body too, which is why there are two.
+  file: model.xml
+  from: sise=".1"
+  to: size=".1"
+  output: |
+    Model is correct, bodies: 2

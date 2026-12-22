@@ -1,0 +1,81 @@
+title:
+  pl: Własny regulator w Ruby
+  en: Your own controller in Ruby
+goal:
+  pl: Napiszesz regulator, który MuJoCo wywoła w każdym kroku, i postawisz wahadło pionowo.
+  en: You will write a controller that MuJoCo calls in every step, and balance a pendulum upright.
+steps:
+  - pl: Wahadło stoi na zawiasie i samo by się przewróciło. Silnik może temu zapobiec.
+    en: The pendulum stands on a hinge and would fall over by itself. A motor can prevent that.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <geom type="plane" size="1 1 .1" rgba=".8 .8 .8 1"/>
+          <body pos="0 0 .1">
+            <joint name="base" type="hinge" axis="0 1 0"/>
+            <geom type="capsule" fromto="0 0 .05 0 0 .8" size=".03" mass="1" rgba=".8 .3 .2 1"/>
+          </body>
+        </worldbody>
+        <actuator>
+          <motor joint="base" ctrlrange="-20 20"/>
+        </actuator>
+      </mujoco>
+  - pl: |
+      Regulator PD liczy moment z dwóch wielkości: odchylenia i prędkości. Pierwszy składnik ciągnie wahadło do pionu,
+      a drugi tłumi ruch. `mjcb_control` przyjmuje blok kodu, który dostaje model i stan.
+      MuJoCo wywoła go w trakcie każdego `mj_step`.
+    en: |
+      A PD controller computes the torque from two quantities: the deviation and the speed. The first term pulls the
+      pendulum upright and the second one damps the motion. `mjcb_control` takes a block of code that receives the model
+      and the state. MuJoCo calls it during every `mj_step`.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+
+      calls = 0
+      MuJoCo.mjcb_control = lambda do |_model, state|
+        calls += 1
+        state.ctrl[0] = (-60 * state.qpos[0]) - (8 * state.qvel[0])
+      end
+  - pl: Zacznij z odchyleniem 0,3 radiana, czyli około 17 stopni.
+    en: Start with a deviation of 0.3 radians, which is about 17 degrees.
+    code: |
+
+      data.qpos[0] = 0.3
+      5.times do
+        100.times { MuJoCo.mj_step(model, data) }
+        puts format('t = %.1f s  angle = %7.4f rad', data.time, data.qpos[0])
+      end
+      puts "controller calls: #{calls}"
+  - pl: |
+      Callback jest wspólny dla całego programu i działa na każdy model. Wyłącz go, gdy przestaje być potrzebny.
+    en: |
+      The callback is shared by the whole program and acts on every model. Turn it off when you no longer need it.
+    code: |
+
+      MuJoCo.mjcb_control = nil
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  t = 0.2 s  angle =  0.0686 rad
+  t = 0.4 s  angle =  0.0103 rad
+  t = 0.6 s  angle =  0.0015 rad
+  t = 0.8 s  angle =  0.0002 rad
+  t = 1.0 s  angle =  0.0000 rad
+  controller calls: 500
+exercise:
+  pl: Osłab składnik tłumiący z 8 do 1. Wahadło zacznie się kołysać wokół pionu.
+  en: Weaken the damping term from 8 to 1. The pendulum will start to swing around the vertical.
+  from: (8 * state.qvel[0])
+  to: (1 * state.qvel[0])
+  output: |
+    t = 0.2 s  angle = -0.1929 rad
+    t = 0.4 s  angle =  0.1234 rad
+    t = 0.6 s  angle = -0.0785 rad
+    t = 0.8 s  angle =  0.0497 rad
+    t = 1.0 s  angle = -0.0313 rad
+    controller calls: 500

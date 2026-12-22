@@ -1,0 +1,76 @@
+title:
+  pl: Kontakt i siła nacisku
+  en: Contact and contact force
+goal:
+  pl: Odczytasz, które bryły się stykają i z jaką siłą na siebie naciskają.
+  en: You will read which shapes touch each other and how hard they press.
+steps:
+  - pl: Klocek o masie 2 kg spada z małej wysokości na podłogę.
+    en: A box with a mass of 2 kg falls on the floor from a small height.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 0 3"/>
+          <geom name="floor" type="plane" size="1 1 .1" rgba=".8 .8 .8 1"/>
+          <body pos="0 0 .3">
+            <freejoint/>
+            <geom name="box" type="box" size=".1 .1 .1" mass="2" rgba=".2 .6 .4 1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Po sekundzie klocek leży nieruchomo. `data.ncon` podaje liczbę punktów styku.
+      Klocek opiera się na czterech narożnikach, więc powinny być cztery.
+    en: |
+      After one second the box lies still. `data.ncon` gives the number of contact points.
+      The box rests on its four corners, so there should be four.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      500.times { MuJoCo.mj_step(model, data) }
+
+      puts "contact points: #{data.ncon}"
+  - pl: |
+      `mj_contact_force` wpisuje do tablicy sześć liczb: trzy składowe siły i trzy momentu.
+      Pierwsza jest prostopadła do powierzchni, czyli to nacisk. Tablica na wynik musi mieć od razu właściwą długość.
+    en: |
+      `mj_contact_force` writes six numbers into an array: three for the force and three for the torque.
+      The first one is perpendicular to the surface, so it is the pressing force.
+      The array for the result must have the right length from the start.
+    code: |
+
+      total = 0
+      data.contact.each_with_index do |contact, index|
+        force = Array.new(6, 0.0)
+        MuJoCo.mj_contact_force(model, data, index, force)
+        total += force[0]
+        names = contact.geom.map { |id| MuJoCo.mj_id2name(model, MuJoCo::MJOBJ_GEOM, id) }
+        puts format('%s: %.2f N', names.join(' - '), force[0])
+      end
+      puts format('total: %.2f N, weight: %.2f N', total, 2 * 9.81)
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  contact points: 4
+  floor - box: 4.91 N
+  floor - box: 4.91 N
+  floor - box: 4.91 N
+  floor - box: 4.91 N
+  total: 19.62 N, weight: 19.62 N
+after:
+  pl: Suma nacisków jest równa ciężarowi klocka, tak jak wymaga tego równowaga sił.
+  en: The pressing forces add up to the weight of the box, as the balance of forces requires.
+exercise:
+  pl: Zamień klocek na kulę. Ile punktów styku ma teraz?
+  en: Replace the box with a sphere. How many contact points are there now?
+  file: model.xml
+  from: type="box" size=".1 .1 .1"
+  to: type="sphere" size=".1"
+  output: |
+    contact points: 1
+    floor - box: 19.62 N
+    total: 19.62 N, weight: 19.62 N

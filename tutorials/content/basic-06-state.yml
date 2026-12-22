@@ -1,0 +1,73 @@
+title:
+  pl: Odczyt i ustawianie stanu
+  en: Reading and setting the state
+goal:
+  pl: Ustawisz wahadło w wybranej pozycji i odczytasz kąt, prędkość oraz położenie jego końca.
+  en: You will place a pendulum in a chosen position and read its angle, speed and the position of its tip.
+steps:
+  - pl: |
+      Wahadło ma zawias (`hinge`), który obraca się wokół osi Y. Punkt `site` niczego nie zmienia w fizyce,
+      służy tylko do pomiaru. Tutaj oznacza koniec wahadła.
+    en: |
+      The pendulum has a hinge that turns around the Y axis. A `site` is a point that changes nothing in the physics
+      and is only used for measuring. Here it marks the tip of the pendulum.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <body name="pendulum" pos="0 0 1.5">
+            <joint name="hinge" type="hinge" axis="0 1 0"/>
+            <geom type="capsule" fromto="0 0 0 0 0 -1" size=".03" rgba=".2 .4 .8 1"/>
+            <site name="tip" pos="0 0 -1" size=".05"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      `data.qpos` to położenia przegubów, a `data.qvel` ich prędkości. Dla zawiasu są to kąt w radianach i rad/s.
+      Do obu tablic można pisać.
+    en: |
+      `data.qpos` holds the positions of the joints and `data.qvel` their velocities. For a hinge these are the angle in
+      radians and rad/s. You can write to both arrays.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+
+      def report(label, data)
+        puts format('%-8s angle %6.3f rad  speed %6.3f rad/s  tip %s',
+                    label, data.qpos[0], data.qvel[0], data.site_xpos.row(0).map { |value| value.round(2) + 0.0 })
+      end
+
+      data.qpos[0] = -Math::PI / 2
+      report('written', data)
+  - pl: |
+      Położenie końca nie zmieniło się od razu, bo MuJoCo oblicza `site_xpos` dopiero w `mj_forward` albo `mj_step`.
+      `mj_forward` przelicza wszystko dla bieżącego stanu, ale nie przesuwa czasu.
+    en: |
+      The position of the tip did not change at once, because MuJoCo computes `site_xpos` in `mj_forward` or `mj_step`.
+      `mj_forward` recalculates everything for the current state but does not move time forward.
+    code: |
+      MuJoCo.mj_forward(model, data)
+      report('forward', data)
+
+      250.times { MuJoCo.mj_step(model, data) }
+      MuJoCo.mj_forward(model, data)
+      report('0.5 s', data)
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  written  angle -1.571 rad  speed  0.000 rad/s  tip [0.0, 0.0, 0.0]
+  forward  angle -1.571 rad  speed  0.000 rad/s  tip [1.0, 0.0, 1.5]
+  0.5 s    angle  0.067 rad  speed  5.363 rad/s  tip [-0.07, 0.0, 0.5]
+exercise:
+  pl: Puść wahadło z pozycji pionowej w dół, ale nadaj mu prędkość 2 rad/s. Zapisz ją do `data.qvel`.
+  en: Release the pendulum from its lowest position, but give it a speed of 2 rad/s. Write it to `data.qvel`.
+  from: data.qpos[0] = -Math::PI / 2
+  to: data.qvel[0] = 2
+  output: |
+    written  angle  0.000 rad  speed  2.000 rad/s  tip [0.0, 0.0, 0.0]
+    forward  angle  0.000 rad  speed  2.000 rad/s  tip [0.0, 0.0, 0.5]
+    0.5 s    angle  0.511 rad  speed -0.562 rad/s  tip [-0.49, 0.0, 0.63]
