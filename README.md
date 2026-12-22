@@ -21,6 +21,8 @@ Gem korzysta z bibliotek MuJoCo 4.2.0, które instaluje się osobno. Budowanie i
 - [BUILDING_LINUX.md](BUILDING_LINUX.md) dla systemu Linux,
 - [BUILDING_WINE.md](BUILDING_WINE.md) dla Ruby w wersji Windows pod Wine.
 
+Obie instrukcje zawierają pobranie repozytorium. Polecenie `gem build` działa tylko w jego katalogu.
+
 ## Użycie
 
 ```ruby
