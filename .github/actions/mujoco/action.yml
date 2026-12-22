@@ -16,7 +16,7 @@ runs:
         version=$(ruby -ne 'print $1 if /^MUJOCO_VERSION = .([\d.]+)/' Rakefile)
         home="${RUNNER_TEMP//\\//}/mujoco"
         if [ "$PLATFORM" = linux ]; then
-          packages="mujoco-core==$version mujoco-studio==$version" tag=manylinux_2_28_x86_64
+          packages="mujoco-core==$version mujoco-studio==$version" tag="manylinux_2_28_$(uname -m)"
         else
           packages="mujoco-core==$version" tag=win_amd64
         fi

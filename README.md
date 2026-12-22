@@ -8,7 +8,7 @@ Gem udostępnia wszystkie 672 funkcje MuJoCo 4.2.0 oraz struktury, stałe i call
 | | Sprawdzone w CI | Niesprawdzone |
 |---|---|---|
 | Ruby | 3.1, 3.2, 3.3, 3.4, 4.0 | Nowsze wersje. Starszych niż 3.1 gem nie obsługuje. |
-| Architektura | x86_64 (64-bitowe Intel i AMD) | ARM64 (aarch64) |
+| Architektura | x86_64 (64-bitowe Intel i AMD), ARM64 (aarch64) tylko na Linuksie | ARM64 w innych systemach |
 | System | Ubuntu 24.04, Windows, Wine | macOS, inne dystrybucje Linuksa |
 
 Systemy 32-bitowe nie są obsługiwane, bo MuJoCo nie ma dla nich bibliotek. W Windows i Wine testy pomijają renderer

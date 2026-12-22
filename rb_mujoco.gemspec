@@ -13,8 +13,9 @@ Gem::Specification.new do |spec|
 
     Tutorials in English and Polish, from the first steps to expert level: https://inzlukaszfuszara.github.io/RbMuJoCo_AI/
 
-    Tested with Ruby 3.1, 3.2, 3.3, 3.4 and 4.0 on x86_64 (64-bit Intel and AMD): Linux (Ubuntu 24.04), Windows and Wine.
-    Not tested yet: ARM64 (aarch64) and macOS. 32-bit systems are not supported, because MuJoCo has no libraries for them.
+    Tested with Ruby 3.1, 3.2, 3.3, 3.4 and 4.0 on Linux (Ubuntu 24.04, x86_64 and ARM64), Windows (x86_64) and
+    Wine (x86_64). Not tested yet: macOS and Windows on ARM64. 32-bit systems are not supported, because MuJoCo has
+    no libraries for them.
   TEXT
   spec.homepage = 'https://github.com/InzLukaszFuszara/RbMuJoCo_AI'
   spec.metadata = {

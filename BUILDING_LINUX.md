@@ -1,6 +1,6 @@
 # Budowanie i instalacja w systemie Linux
 
-Instrukcja działa na Ubuntu 24.04 (x86_64) z Ruby 3.1 lub nowszym. Polecenia z kroków 1–5 zostały sprawdzone.
+Instrukcja działa na Ubuntu 24.04 (x86_64 i ARM64) z Ruby 3.1 lub nowszym. Polecenia z kroków 1–5 zostały sprawdzone.
 Wykonuj je w katalogu repozytorium, w jednym terminalu.
 
 ## 1. Programy
@@ -21,11 +21,11 @@ Paczki `*.whl` to archiwa ZIP.
 export MUJOCO_HOME="$HOME/mujoco-4.2.0"
 mkdir -p "$MUJOCO_HOME/pobrane"
 pip download mujoco-core==4.2.0 mujoco-studio==4.2.0 --no-deps --only-binary=:all: \
-  --platform manylinux_2_28_x86_64 --python-version 313 -d "$MUJOCO_HOME/pobrane"
+  --platform "manylinux_2_28_$(uname -m)" --python-version 313 -d "$MUJOCO_HOME/pobrane"
 for paczka in "$MUJOCO_HOME"/pobrane/*.whl; do unzip -qo "$paczka" -d "$MUJOCO_HOME"; done
 ```
 
-Procesor ARM wymaga `--platform manylinux_2_28_aarch64`. Tego wariantu nie sprawdzano.
+`uname -m` wybiera paczki dla procesora: `x86_64` lub `aarch64` (ARM64).
 
 ## 3. Zmienne środowiskowe
 
