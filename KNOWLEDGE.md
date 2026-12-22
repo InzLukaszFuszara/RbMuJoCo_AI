@@ -1,0 +1,70 @@
+# KNOWLEDGE
+
+Zasady projektu `rb_mujoco`. Obowiązują ludzi i AI.
+
+## Zakres
+
+- Gem udostępnia MuJoCo C API w Ruby i nie rozszerza jego funkcjonalności. Jedna funkcja C to jedna metoda Ruby.
+- Wersja 1.0 obejmuje 100% funkcji. Listę funkcji, wersje, milestones i tabelę nazw zawiera [ROADMAP.md](ROADMAP.md).
+- Gem jest zgodny z MuJoCo 4.2.0 w podwójnej precyzji. Inna wersja MuJoCo wymaga ponownego `rake generate`.
+- Wygoda, której nie ma w C (na przykład przeglądarka modeli), trafia do `examples/`, nie do `lib/`.
+
+## Budowa
+
+| Miejsce | Rola |
+|---|---|
+| `tools/` | Generator: czyta nagłówki C i zapisuje pliki Ruby oraz tabele w ROADMAP.md |
+| `lib/rb_mujoco/generated/` | Stałe, struktury, funkcje i zmienne globalne. Nie edytować ręcznie |
+| `lib/rb_mujoco/type.rb` | Krótki zapis typów C, na przykład `const double*3?` |
+| `lib/rb_mujoco/native.rb` | Wywołanie funkcji C, zmienne globalne, wyniki |
+| `lib/rb_mujoco/arguments.rb`, `callback.rb` | Zamiana argumentów i bloków Ruby na C |
+| `lib/rb_mujoco/struct.rb`, `array_view.rb` | Pola struktur i tablice w pamięci C |
+| `examples/viewer.rb` | Przykład w GTK 4, który rysuje przez Vulkan |
+
+`rake generate` po zapisaniu plików sprawdza kompilatorem C rozmiar i położenie każdego pola struktur.
+
+## Nazwy
+
+- Funkcje: prefiks z C i dalej `snake_case`, `mj_loadXML` to `MuJoCo.mj_load_xml`. Wyjątki są w `tools/naming.rb`.
+- Stałe: wielkie litery, `mjGEOM_BOX` to `MuJoCo::MJGEOM_BOX`.
+- Struktury: `mjModel` to `MuJoCo::MjModel`. Pola zachowują nazwy z C, na przykład `data.qpos` i `data.efc_J`.
+
+## Zachowanie, o którym trzeba pamiętać
+
+- Tablica Ruby podana jako wynik musi mieć tyle elementów, ile zapisze funkcja C. Gem sprawdza rozmiar tylko wtedy,
+  gdy podaje go nagłówek (na przykład `res[3]`). Za krótka tablica w innych funkcjach uszkodzi pamięć.
+- Pamięć zwalnia się jak w C: `mj_delete_data`, `mj_delete_model`, `mj_delete_spec`. Po zwolnieniu nie wolno czytać pól.
+- `mju_error` kończy cały proces Ruby, tak jak w C.
+- `MjData` nie zna rozmiarów swoich tablic. Obiekt z `mj_make_data` pamięta model, a dla obiektu utworzonego
+  z samego adresu trzeba ustawić `data.model = model`.
+- Wyjątek w callbacku Ruby pojawia się dopiero po powrocie z funkcji C.
+- Pluginy, dostawcy zasobów i callbacki pozostają w pamięci do końca procesu, bo MuJoCo zachowuje ich adresy.
+- Biblioteka Filament szuka plików z materiałami w katalogu `assets` obok siebie.
+
+## Kod Ruby
+
+- `rubocop` nie zgłasza uwag. Pliki generowane są z niego wyłączone.
+- Kod ma być czytelny i zwięzły: krótkie metody, nazwy, które mówią, co robią, komentarz tylko tam, gdzie wyjaśnia powód.
+- Klasy i metody publiczne mają opis rdoc po angielsku. Dokumenty projektu są po polsku.
+- Nowy kod ma testy jednostkowe w Minitest.
+
+## Testy
+
+- Testy jednostkowe uruchamia się raz dla nowego kodu. Po błędzie powtarza się tylko test, który nie przeszedł.
+- `rake coverage` pokazuje funkcje C, których nie wywołał żaden test. Brak braków jest warunkiem wydania.
+- Testy, dla których brakuje bibliotek (OSMesa, Filament, pluginy), są pomijane z podaniem powodu.
+- Test wizualny interfejsu opisuje [VISUAL.md](VISUAL.md): jak robić sekwencje zrzutów ekranu po każdym kroku myszki
+  i klawiatury oraz jak AI opisuje je w kategoriach INFO, WARNING i ERROR. Obowiązuje przy każdej zmianie w GUI.
+
+## Renderowanie
+
+- Okna i kontrolki powstają w GTK 4.
+- Obraz 3D rysuje Filament (`mjrf_*`) przez Vulkan. Klasyczny renderer `mjr_*` wymaga OpenGL i jest objęty bindingami,
+  ale przykłady z niego nie korzystają.
+
+## Oszczędzanie tokenów Claude
+
+- Nie czytać plików z `lib/rb_mujoco/generated/` w całości, wyszukiwać w nich pojedyncze nazwy.
+- Zmiany wspólne dla wielu funkcji robić w generatorze.
+- Ograniczać wyjście poleceń, na przykład `rubocop -f emacs` i `rake test | tail`.
+- Zrzuty ekranu oglądać jako jeden montaż, a pojedynczo tylko te, które budzą wątpliwości.
