@@ -74,7 +74,7 @@ i po zmianach na `main`.
 | Wine na Ubuntu 24.04 | Ten sam plik co w Windows | Jak w Windows |
 
 - Gotowe wersje MSVC istnieją od Ruby 3.4. Starsze CI kompiluje ze źródeł i trzyma w pamięci podręcznej,
-  więc pierwsze uruchomienie po zmianie `ci.yml` trwa dłużej.
+  więc pierwsze uruchomienie trwa dłużej. Po zmianie sposobu kompilacji trzeba zwiększyć numer na końcu `key`.
 - W Windows i Wine Cucumber i przeglądarka działają w zwykłym Ruby, a programy z tutoriali w Ruby z MSVC.
   Jego katalog wskazuje zmienna `TUTORIAL_RUBY_DIR`.
 - Kod gemu, testów i tutoriali musi działać w Ruby 3.1. Generator w `tools/` wymaga 3.2.

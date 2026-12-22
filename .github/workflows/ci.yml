@@ -74,10 +74,10 @@ jobs:
       - name: Restore the compiled Ruby
         id: cache
         if: matrix.source
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: msvc/ruby
-          key: ruby-${{ matrix.source }}-msvc-${{ hashFiles('.github/workflows/ci.yml') }}
+          key: ruby-${{ matrix.source }}-msvc-1
       - name: Compile Ruby
         if: matrix.source && steps.cache.outputs.cache-hit != 'true'
         shell: cmd
@@ -91,6 +91,13 @@ jobs:
           call ..\ruby-%VERSION%\win32\configure.bat --prefix="%GITHUB_WORKSPACE:\=/%/msvc/ruby" --disable-install-doc --with-opt-dir="%VCPKG_INSTALLATION_ROOT:\=/%/installed/x64-windows" || exit /b 1
           nmake -nologo || exit /b 1
           nmake -nologo install || exit /b 1
+      # Saved at once, so that a failure of a later step does not waste the long compilation.
+      - name: Save the compiled Ruby
+        if: matrix.source && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: msvc/ruby
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Copy the ready Ruby
         if: ${{ !matrix.source }}
         shell: bash
@@ -107,7 +114,8 @@ jobs:
           cp "$(cygpath -u "$WindowsSdkDir")/Redist/$(basename "${WindowsSDKVersion//\\//}")/ucrt/DLLs/x64/ucrtbase.dll" msvc/runtime/
           export PATH="$PWD/msvc/ruby/bin:$PATH"
           ruby -v
-          ruby -S gem install --no-document ffi:1.17.4 minitest
+          # bin has only gem.cmd, which is meant for the Windows shell.
+          ruby -rrubygems/gem_runner -e 'Gem::GemRunner.new.run(ARGV)' -- install --no-document ffi:1.17.4 minitest
           ruby -rffi -ropenssl -rpsych -rzlib -e 'puts RUBY_PLATFORM, FFI::VERSION'
       - uses: actions/upload-artifact@v7
         with:
