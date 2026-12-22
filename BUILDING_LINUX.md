@@ -7,7 +7,7 @@ Wykonuj je po kolei w jednym terminalu. Możesz zacząć w dowolnym katalogu.
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y git ruby ruby-dev build-essential python3-pip unzip
+sudo apt-get install -y ruby ruby-dev build-essential python3-pip unzip
 ```
 
 Python służy tylko do pobrania bibliotek.
@@ -42,19 +42,15 @@ do generowania kodu i testów. Aby ustawić je na stałe, dopisz te wiersze raze
 
 `libmujoco_filament.so` musi leżeć obok katalogu `assets`, w którym są jej materiały.
 
-## 4. Budowanie i instalacja gemu
+## 4. Instalacja gemu
 
-Pobierz repozytorium i wejdź do jego katalogu, bo `gem build` szuka pliku `rb_mujoco.gemspec` w bieżącym katalogu.
-Jeśli masz już repozytorium, zamiast `git clone` wejdź do jego katalogu i wykonaj `git pull`.
+Gem jest w serwisie [RubyGems](https://rubygems.org/gems/rb_mujoco).
 
 ```sh
-git clone https://github.com/InzLukaszFuszara/RbMuJoCo_AI.git "$HOME/RbMuJoCo_AI"
-cd "$HOME/RbMuJoCo_AI"
-gem build rb_mujoco.gemspec -o rb_mujoco.gem
-gem install --user-install rb_mujoco.gem
+gem install --user-install rb_mujoco
 ```
 
-`gem install` pobiera zależność `ffi`. Sam gem jest napisany w Ruby i niczego nie kompiluje.
+`gem install` pobiera też zależność `ffi`. Sam gem jest napisany w Ruby i niczego nie kompiluje.
 
 ## 5. Sprawdzenie
 
@@ -63,6 +59,20 @@ ruby -e 'require "rb_mujoco"; puts MuJoCo.mj_version_string'
 ```
 
 Wynik: `4.2.0`.
+
+## Budowanie gemu ze źródeł
+
+Ten krok zastępuje krok 4. Jest potrzebny do pracy nad gemem, testów i przykładu.
+Pobierz repozytorium i wejdź do jego katalogu, bo `gem build` szuka pliku `rb_mujoco.gemspec` w bieżącym katalogu.
+Jeśli masz już repozytorium, zamiast `git clone` wejdź do jego katalogu i wykonaj `git pull`.
+
+```sh
+sudo apt-get install -y git
+git clone https://github.com/InzLukaszFuszara/RbMuJoCo_AI.git "$HOME/RbMuJoCo_AI"
+cd "$HOME/RbMuJoCo_AI"
+gem build rb_mujoco.gemspec -o rb_mujoco.gem
+gem install --user-install rb_mujoco.gem
+```
 
 ## Testy i przykład
 
@@ -97,7 +107,7 @@ Po instalacji ustaw `MUJOCO_LIB` na plik `libmujoco.so.4.2.0` z katalogu docelow
 
 | Komunikat | Rozwiązanie |
 |---|---|
-| `git: command not found` | Nie ma programów z kroku 1. Zainstaluj je i powtórz polecenia od `git clone` |
+| `git: command not found` | Wykonaj `sudo apt-get install -y git` i powtórz polecenia od `git clone` |
 | `Couldn't find a gemspec file matching 'rb_mujoco.gemspec'` | Terminal nie jest w katalogu repozytorium. Wykonaj `cd "$HOME/RbMuJoCo_AI"` i powtórz polecenie |
 | `cannot open ..., set MUJOCO_LIB` | Zmienna nie wskazuje istniejącego pliku biblioteki |
 | `Failed to read filament asset` | Katalog `assets` nie leży obok `libmujoco_filament.so` |

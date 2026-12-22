@@ -13,7 +13,7 @@ steps:
       For the Windows version of Ruby there is a separate guide in `BUILDING_WINE.md` (in Polish).
     shell: |
       sudo apt-get update
-      sudo apt-get install -y git ruby ruby-dev build-essential python3-pip unzip
+      sudo apt-get install -y ruby ruby-dev build-essential python3-pip unzip
   - pl: |
       Pobierz biblioteki MuJoCo 4.2.0. Są w paczkach Pythona, które są zwykłymi archiwami ZIP.
       Python służy tylko do pobrania plików.
@@ -38,16 +38,13 @@ steps:
       export MUJOCO_LIB="$MUJOCO_HOME/mujoco/libmujoco.so.4.2.0"
       export MUJOCO_FILAMENT_LIB="$MUJOCO_HOME/mujoco/libmujoco_filament.so"
   - pl: |
-      Pobierz repozytorium RbMuJoCo_AI, wejdź do jego katalogu, zbuduj gem i zainstaluj go.
-      Polecenie `gem build` działa tylko w katalogu, w którym jest plik `rb_mujoco.gemspec`.
+      Zainstaluj gem z serwisu RubyGems: https://rubygems.org/gems/rb_mujoco.
+      Razem z nim zainstaluje się gem `ffi`, przez który Ruby wywołuje funkcje C.
     en: |
-      Download the RbMuJoCo_AI repository, go to its directory, build the gem and install it.
-      The command `gem build` only works in the directory that contains the file `rb_mujoco.gemspec`.
+      Install the gem from RubyGems: https://rubygems.org/gems/rb_mujoco.
+      It brings the gem `ffi`, through which Ruby calls the C functions.
     shell: |
-      git clone https://github.com/InzLukaszFuszara/RbMuJoCo_AI.git "$HOME/RbMuJoCo_AI"
-      cd "$HOME/RbMuJoCo_AI"
-      gem build rb_mujoco.gemspec -o rb_mujoco.gem
-      gem install --user-install rb_mujoco.gem
+      gem install --user-install rb_mujoco
   - pl: |
       Utwórz pusty katalog na ćwiczenia, a w nim plik `main.rb`. Każda funkcja C jest metodą modułu `MuJoCo`:
       `mj_versionString` z C to w Ruby `mj_version_string`.

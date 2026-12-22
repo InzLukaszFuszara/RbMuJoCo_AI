@@ -9,7 +9,9 @@ Gem::Specification.new do |spec|
   spec.summary = 'Ruby bindings for the C API of the MuJoCo physics engine'
   spec.description = <<~TEXT
     All 672 functions of the MuJoCo 4.2.0 C API, with its structs, constants and callbacks, called through FFI under
-    their C names. The gem adds no features of its own. The MuJoCo libraries are installed separately.
+    their C names. The gem adds no features of its own.
+
+    Install it with "gem install rb_mujoco" and add the MuJoCo 4.2.0 libraries, which are not part of the gem.
 
     Tutorials in English and Polish, from the first steps to expert level: https://inzlukaszfuszara.github.io/RbMuJoCo_AI/
 

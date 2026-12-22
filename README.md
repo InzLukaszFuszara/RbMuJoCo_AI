@@ -16,12 +16,17 @@ Dla systemów 32-bitowych, komputerów Mac z procesorem Intel i Windows na ARM64
 
 ## Instalacja
 
-Gem korzysta z bibliotek MuJoCo 4.2.0, które instaluje się osobno. Budowanie i instalację krok po kroku opisują:
+Gem jest w serwisie [RubyGems](https://rubygems.org/gems/rb_mujoco):
+
+```sh
+gem install rb_mujoco
+```
+
+Gem korzysta z bibliotek MuJoCo 4.2.0, które instaluje się osobno. Całą instalację krok po kroku, a także budowanie
+gemu ze źródeł, opisują:
 
 - [BUILDING_LINUX.md](BUILDING_LINUX.md) dla systemu Linux,
 - [BUILDING_WINE.md](BUILDING_WINE.md) dla Ruby w wersji Windows pod Wine.
-
-Obie instrukcje zawierają pobranie repozytorium. Polecenie `gem build` działa tylko w jego katalogu.
 
 ## Użycie
 
