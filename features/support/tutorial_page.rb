@@ -7,7 +7,8 @@ require 'yaml'
 module TutorialPage
   ROOT = File.expand_path('../..', __dir__)
   DIST = File.join(ROOT, 'docs')
-  INDEX = "file://#{DIST}/index.html".freeze
+  # On Windows the path starts with a drive, and the address with one more slash.
+  INDEX = "file:///#{DIST.delete_prefix('/')}/index.html".freeze
 
   # Opening the same file with another hash does not reload the page, so it goes through an empty one.
   def open_page(hash = '')
@@ -33,6 +34,9 @@ module TutorialPage
   def files_from_steps
     blocks('file').each_with_object(Hash.new('')) { |part, files| files[part['file']] += part['text'] }.to_h
   end
+
+  # Path of a file from the page, for example of a picture.
+  def local_path(address) = URI(address).path.sub(%r{\A/(?=[A-Z]:/)}, '')
 
   # What Ctrl+V puts into an empty text field.
   def paste

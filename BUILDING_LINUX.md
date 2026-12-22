@@ -1,6 +1,6 @@
 # Budowanie i instalacja w systemie Linux
 
-Instrukcja działa na Ubuntu 24.04 (x86_64) z Ruby 3.2 lub nowszym. Polecenia z kroków 1–5 zostały sprawdzone.
+Instrukcja działa na Ubuntu 24.04 (x86_64) z Ruby 3.1 lub nowszym. Polecenia z kroków 1–5 zostały sprawdzone.
 Wykonuj je w katalogu repozytorium, w jednym terminalu.
 
 ## 1. Programy

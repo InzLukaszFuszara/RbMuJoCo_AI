@@ -62,6 +62,23 @@ Zasady projektu `rb_mujoco`. Obowiązują ludzi i AI.
 - Test wizualny interfejsu opisuje [VISUAL.md](VISUAL.md): jak robić sekwencje zrzutów ekranu po każdym kroku myszki
   i klawiatury oraz jak AI opisuje je w kategoriach INFO, WARNING i ERROR. Obowiązuje przy każdej zmianie w GUI.
 
+## CI
+
+`.github/workflows/ci.yml` uruchamia testy jednostkowe i Cucumber dla Ruby 3.1, 3.2, 3.3, 3.4 i 4.0 w pull requestach
+i po zmianach na `main`.
+
+| Środowisko | Ruby, w którym działa gem | Pominięte |
+|---|---|---|
+| Ubuntu 24.04 | Z `ruby/setup-ruby` | Instalacja z pierwszego tutorialu |
+| Windows | Zbudowany przez MSVC | Jak wyżej oraz Filament i OSMesa |
+| Wine na Ubuntu 24.04 | Ten sam plik co w Windows | Jak w Windows |
+
+- Gotowe wersje MSVC istnieją od Ruby 3.4. Starsze CI kompiluje ze źródeł i trzyma w pamięci podręcznej,
+  więc pierwsze uruchomienie po zmianie `ci.yml` trwa dłużej.
+- W Windows i Wine Cucumber i przeglądarka działają w zwykłym Ruby, a programy z tutoriali w Ruby z MSVC.
+  Jego katalog wskazuje zmienna `TUTORIAL_RUBY_DIR`.
+- Kod gemu, testów i tutoriali musi działać w Ruby 3.1. Generator w `tools/` wymaga 3.2.
+
 ## Tutoriale
 
 - Źródłem jest `tutorials/content/<poziom>-<numer>-<nazwa>.yml`: teksty `pl` i `en`, wspólny kod i oczekiwany wynik.

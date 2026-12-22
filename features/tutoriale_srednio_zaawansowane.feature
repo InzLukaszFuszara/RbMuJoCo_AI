@@ -24,7 +24,6 @@ Funkcja: Tutoriale średnio zaawansowane
       | PL    | Zapis stanu i warianty przyszłości |
       | PL    | Lina i krążek                      |
       | PL    | Ciało prowadzone z programu        |
-      | PL    | Obraz sceny w pliku PNG            |
 
     Przykłady: Po angielsku
       | język | tytuł                                |
@@ -37,4 +36,9 @@ Funkcja: Tutoriale średnio zaawansowane
       | EN    | Saved state and alternative futures  |
       | EN    | Rope and pulley                      |
       | EN    | A body guided by the program         |
+
+    @filament
+    Przykłady: Rysowanie przez Vulkan
+      | język | tytuł                                |
+      | PL    | Obraz sceny w pliku PNG              |
       | EN    | A picture of the scene in a PNG file |

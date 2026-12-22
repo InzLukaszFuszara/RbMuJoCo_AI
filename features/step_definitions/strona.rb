@@ -12,7 +12,11 @@ When('otwieram stronę ponownie') { open_page }
 When('otwieram adres {string}') { |hash| open_page(hash) }
 When('zaznaczam pole {string}') { |label| check(label) }
 When('klikam przycisk {string}') { |name| click_button(name) }
-When('przewijam kółkiem myszki w dół') { page.driver.browser.mouse.move(x: 640, y: 450).wheel(delta_y: 600) }
+
+When('przewijam kółkiem myszki w dół') do
+  page.driver.browser.page.command('Input.dispatchMouseEvent', type: 'mouseWheel', x: 640, y: 450,
+                                                               deltaX: 0, deltaY: 600)
+end
 
 Given('ekran ma szerokość {int} punktów') { |width| page.current_window.resize_to(width, 844) }
 
@@ -65,7 +69,7 @@ end
 
 Then('pliki do pobrania są takie same jak przepisane krok po kroku') do
   downloads = all('a[download]').to_h do |link|
-    [link['download'], URI.decode_uri_component(link['href'].split(',', 2).last).force_encoding('UTF-8')]
+    [link['download'], URI::RFC2396_Parser.new.unescape(link['href'].split(',', 2).last).force_encoding('UTF-8')]
   end
 
   assert_equal files_from_steps, downloads

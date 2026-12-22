@@ -7,7 +7,7 @@ module MuJoCo
   # a copy of the Array, and the Array is updated after the call. An Array therefore needs as
   # many elements as the C function reads or writes.
   module Native
-    Signature = Data.define(:name, :result, :params, :symbol, :variadic)
+    Signature = ::Struct.new(:name, :result, :params, :symbol, :variadic, keyword_init: true)
 
     # These functions keep the pointers they receive, so their arguments are never collected.
     KEEPS_ARGUMENTS = /\Amjp_register|\Amju_setLogHandler|\Amjs_setUserValueWithCleanup/
