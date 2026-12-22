@@ -69,10 +69,11 @@ i po zmianach na `main`.
 
 | Środowisko | Ruby, w którym działa gem | Pominięte |
 |---|---|---|
-| Ubuntu 24.04 | Z `ruby/setup-ruby` | Instalacja z pierwszego tutorialu |
+| Ubuntu 24.04, x86_64 i ARM64 | Z `ruby/setup-ruby` | Instalacja z pierwszego tutorialu |
 | Windows | Zbudowany przez MSVC | Jak wyżej oraz Filament i OSMesa |
 | Wine na Ubuntu 24.04 | Ten sam plik co w Windows | Jak w Windows |
 
+- Windows na ARM64 nie jest testowany, bo nie ma dla niego gotowych bibliotek MuJoCo 4.2.0.
 - Gotowe wersje MSVC istnieją od Ruby 3.4. Starsze CI kompiluje ze źródeł i trzyma w pamięci podręcznej,
   więc pierwsze uruchomienie trwa dłużej. Po zmianie sposobu kompilacji trzeba zwiększyć numer na końcu `key`.
 - W Windows i Wine Cucumber i przeglądarka działają w zwykłym Ruby, a programy z tutoriali w Ruby z MSVC.
