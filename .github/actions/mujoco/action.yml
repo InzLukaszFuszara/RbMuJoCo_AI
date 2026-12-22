@@ -3,7 +3,7 @@ description: Downloads the MuJoCo libraries from PyPI and sets the variables tha
 
 inputs:
   platform:
-    description: Platform of the libraries, linux or windows
+    description: Platform of the libraries, linux, macos or windows
     required: true
 
 runs:
@@ -17,6 +17,8 @@ runs:
         home="${RUNNER_TEMP//\\//}/mujoco"
         if [ "$PLATFORM" = linux ]; then
           packages="mujoco-core==$version mujoco-studio==$version" tag="manylinux_2_28_$(uname -m)"
+        elif [ "$PLATFORM" = macos ]; then
+          packages="mujoco-core==$version" tag=macosx_11_0_arm64
         else
           packages="mujoco-core==$version" tag=win_amd64
         fi
@@ -30,6 +32,12 @@ runs:
             echo "MUJOCO_FILAMENT_LIB=$lib/libmujoco_filament.so"
             echo "MUJOCO_PLUGIN_LIB=$lib/plugin/libactuator.so"
             echo "MUJOCO_SDF_LIB=$lib/plugin/libsdf_plugin.so"
+          } >> "$GITHUB_ENV"
+        elif [ "$PLATFORM" = macos ]; then
+          {
+            echo "MUJOCO_LIB=$lib/libmujoco.$version.dylib"
+            echo "MUJOCO_PLUGIN_LIB=$lib/plugin/libactuator.dylib"
+            echo "MUJOCO_SDF_LIB=$lib/plugin/libsdf_plugin.dylib"
           } >> "$GITHUB_ENV"
         else
           # Wine shows the files of Linux on drive Z.

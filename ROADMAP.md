@@ -17,7 +17,7 @@ razem 672 funkcje, w tym 15 makr z grupy „Standard math”.
 | M7, wersja 0.7.0 | Renderer OpenGL i interfejs `mjUI` | Obraz i kliknięcie sprawdzone na pikselach | gotowe |
 | M8, wersja 0.8.0 | Renderer Filament (Vulkan) i przykład w GTK 4 | Testy wizualne według VISUAL.md bez ERROR | gotowe |
 | M9, wersja 0.9.0 | Zmienne globalne, callbacki, 100% funkcji wywołanych w testach | `rake coverage` nie zgłasza braków | gotowe |
-| M10, wersja 1.0.0 | Wydanie | Przegląd kodu, sprawdzenie na macOS i Windows, publikacja na RubyGems | do zrobienia |
+| M10, wersja 1.0.0 | Wydanie | Przegląd kodu, sprawdzenie na macOS i Windows, publikacja na RubyGems | gotowe, publikacja na RubyGems czeka na właściciela |
 
 Kod wersji od 0.1.0 do 0.9.0 powstał razem, dlatego pierwsza wersja gemu w repozytorium to 0.9.0.
 Podział na wersje pokazuje kolejność prac i zakres testów.

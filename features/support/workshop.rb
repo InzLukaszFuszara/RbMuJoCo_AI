@@ -48,7 +48,8 @@ module Workshop
     script = commands.lines.grep_v(/\Asudo /).join
     clean = { 'HOME' => home, 'MUJOCO_LIB' => nil, 'MUJOCO_FILAMENT_LIB' => nil, 'RUBYLIB' => nil, 'GEM_HOME' => nil }
     output, status = Bundler.with_unbundled_env do
-      Open3.capture2e(clean.merge(LOCAL_CLONE), 'bash', '-e', '-c', "#{script}\nenv -0 > \"$HOME/variables\"", chdir: home)
+      Open3.capture2e(clean.merge(LOCAL_CLONE), 'bash', '-e', '-c', "#{script}\nenv -0 > \"$HOME/variables\"",
+                      chdir: home)
     end
 
     assert_predicate status, :success?, output
