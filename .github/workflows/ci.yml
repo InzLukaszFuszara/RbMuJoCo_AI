@@ -45,9 +45,10 @@ jobs:
         with:
           platform: linux
       - name: Unit tests
+        id: unit
         run: bundle exec rake test
       - name: Cucumber
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
         run: bundle exec cucumber
 
   # Ruby compiled with MSVC, together with ffi and minitest. Windows and Wine test the same files.
@@ -87,6 +88,8 @@ jobs:
         run: |
           curl -fsSL --retry 3 -o "%RUNNER_TEMP%\ruby.tar.gz" https://cache.ruby-lang.org/pub/ruby/%SERIES%/ruby-%VERSION%.tar.gz || exit /b 1
           %SystemRoot%\System32\tar.exe -xf "%RUNNER_TEMP%\ruby.tar.gz" -C "%RUNNER_TEMP%" || exit /b 1
+          rem Ruby 3.1 tries to export a symbol that belongs to the newer runtime of MSVC. Ruby 3.2 and later skip it.
+          if "%SERIES%"=="3.1" sed -i "s/_local_stdio_printf_options/&|Avx2WmemEnabledWeakValue/" "%RUNNER_TEMP%\ruby-%VERSION%\win32\mkexports.rb" || exit /b 1
           mkdir "%RUNNER_TEMP%\build" && cd /d "%RUNNER_TEMP%\build" || exit /b 1
           call ..\ruby-%VERSION%\win32\configure.bat --prefix="%GITHUB_WORKSPACE:\=/%/msvc/ruby" --disable-install-doc --with-opt-dir="%VCPKG_INSTALLATION_ROOT:\=/%/installed/x64-windows" || exit /b 1
           nmake -nologo || exit /b 1
@@ -114,8 +117,9 @@ jobs:
           cp "$(cygpath -u "$WindowsSdkDir")/Redist/$(basename "${WindowsSDKVersion//\\//}")/ucrt/DLLs/x64/ucrtbase.dll" msvc/runtime/
           export PATH="$PWD/msvc/ruby/bin:$PATH"
           ruby -v
+          # Minitest 6 needs the prism gem, which does not compile with MSVC in Ruby 3.3.
           # bin has only gem.cmd, which is meant for the Windows shell.
-          ruby -rrubygems/gem_runner -e 'Gem::GemRunner.new.run(ARGV)' -- install --no-document ffi:1.17.4 minitest
+          ruby -rrubygems/gem_runner -e 'Gem::GemRunner.new.run(ARGV)' -- install --no-document ffi:1.17.4 minitest:5.27.0
           ruby -rffi -ropenssl -rpsych -rzlib -e 'puts RUBY_PLATFORM, FFI::VERSION'
       - uses: actions/upload-artifact@v7
         with:
@@ -151,9 +155,10 @@ jobs:
         with:
           platform: windows
       - name: Unit tests
+        id: unit
         run: msvc/ruby/bin/ruby.exe -w -Ilib -Itest -e "$UNIT_TESTS"
       - name: Cucumber
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
         run: TUTORIAL_RUBY_DIR="$(cygpath -w "$PWD/msvc/ruby/bin")" bundle exec cucumber -p windows
 
   wine:
@@ -197,12 +202,13 @@ jobs:
           echo "WINEPREFIX=$RUNNER_TEMP/wine" >> "$GITHUB_ENV"
       - name: Start Wine
         run: |
-          wineboot --init
           # Keeps Wine running between the programs, so that each of them starts faster.
           wineserver -p
+          wineboot --init
           wine/ruby -v
       - name: Unit tests
+        id: unit
         run: wine/ruby -w -Ilib -Itest -e "$UNIT_TESTS"
       - name: Cucumber
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
         run: TUTORIAL_RUBY_DIR="$PWD/wine" bundle exec cucumber -p windows

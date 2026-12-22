@@ -35,6 +35,9 @@ After do
   remove_workshop
 end
 
+# In Windows a browser that is still running keeps the terminal busy after the tests.
+AfterAll { Capybara.current_session.driver.quit }
+
 # Screenshots for the visual test, one after every mouse and keyboard step.
 SCREENS = File.expand_path('../screens', __dir__)
 
