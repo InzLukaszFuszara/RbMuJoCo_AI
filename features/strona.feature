@@ -1,6 +1,6 @@
 # language: pl
 Funkcja: Strona z tutorialami
-  Strona działa po otwarciu pliku `tutorials/dist/index.html` z dysku, bez serwera i internetu.
+  Strona działa po otwarciu pliku `docs/index.html` z dysku, bez serwera i internetu.
 
   Szablon scenariusza: Lista tutoriali w języku <język>
     Zakładając, że otwieram stronę w języku "<język>"

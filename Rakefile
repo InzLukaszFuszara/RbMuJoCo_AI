@@ -56,7 +56,7 @@ task(:visual) { ruby 'test/visual/scenario.rb' }
 namespace :tutorials do
   site = 'tutorials/site'
 
-  desc 'Draw the pictures and build the page with the tutorials in tutorials/dist'
+  desc 'Draw the pictures and build the page with the tutorials in docs'
   task build: %i[pictures page]
 
   desc 'Draw the pictures for the tutorials'

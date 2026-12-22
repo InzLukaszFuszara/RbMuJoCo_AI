@@ -44,9 +44,9 @@ MuJoCo.mjcb_control = ->(model, data) { data.ctrl[0] = -data.qvel[0] }
 
 ## Tutoriale
 
-[tutorials/dist/index.html](tutorials/dist/index.html) to strona z 35 tutorialami po polsku i po angielsku:
-20 podstawowych, 10 średnio zaawansowanych i 5 eksperckich. Pobierz repozytorium i otwórz ten plik w przeglądarce.
-Nie potrzebuje serwera ani internetu.
+Strona <https://inzlukaszfuszara.github.io/RbMuJoCo_AI/> zawiera 35 tutoriali po polsku i po angielsku:
+20 podstawowych, 10 średnio zaawansowanych i 5 eksperckich. Bez internetu otworzysz ją z pobranego repozytorium,
+z pliku [docs/index.html](docs/index.html).
 
 ## Przykład z oknem
 

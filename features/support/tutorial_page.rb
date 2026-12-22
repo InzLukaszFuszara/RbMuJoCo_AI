@@ -6,7 +6,7 @@ require 'yaml'
 # Reads the built page exactly as a person sees it.
 module TutorialPage
   ROOT = File.expand_path('../..', __dir__)
-  DIST = File.join(ROOT, 'tutorials/dist')
+  DIST = File.join(ROOT, 'docs')
   INDEX = "file://#{DIST}/index.html".freeze
 
   # Opening the same file with another hash does not reload the page, so it goes through an empty one.
