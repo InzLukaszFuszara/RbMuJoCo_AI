@@ -23,6 +23,12 @@ Zasady projektu `rb_mujoco`. Obowiązują ludzi i AI.
 
 `rake generate` po zapisaniu plików sprawdza kompilatorem C rozmiar i położenie każdego pola struktur.
 
+## Licencje i instalacja
+
+- Kod jest na licencji GPL-3.0, a dokumentacja na CC BY-SA 4.0. Opisy z nagłówków MuJoCo pozostają na Apache-2.0.
+- Budowanie i instalację opisują [BUILDING_LINUX.md](BUILDING_LINUX.md) i [BUILDING_WINE.md](BUILDING_WINE.md).
+  Po zmianie instrukcji trzeba wykonać jej polecenia w pustym katalogu.
+
 ## Nazwy
 
 - Funkcje: prefiks z C i dalej `snake_case`, `mj_loadXML` to `MuJoCo.mj_load_xml`. Wyjątki są w `tools/naming.rb`.

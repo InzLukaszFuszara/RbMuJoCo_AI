@@ -4,3 +4,4 @@
 /Gemfile.lock
 /MUJOCO_LOG.TXT
 /test/visual/screens/viewer.log
+/*.gem

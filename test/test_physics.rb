@@ -302,6 +302,8 @@ class TestPhysics < MuJoCoTest
   end
 
   def test_matrix_printing
+    skip 'Ruby cannot capture the output of another C library on Windows' if FFI::Platform.windows?
+
     output, = capture_subprocess_io do
       mj.mju_print_mat([1, 2, 3, 4], 2, 2)
       mj.mju_print_mat_sparse([1, 2], 2, [1, 1], [0, 1], [0, 1])
