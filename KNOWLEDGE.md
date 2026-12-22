@@ -70,16 +70,25 @@ i po zmianach na `main`.
 | Środowisko | Ruby, w którym działa gem | Pominięte |
 |---|---|---|
 | Ubuntu 24.04, x86_64 i ARM64 | Z `ruby/setup-ruby` | Instalacja z pierwszego tutorialu |
-| Windows | Zbudowany przez MSVC | Jak wyżej oraz Filament i OSMesa |
+| macOS 15, ARM64 | Z `ruby/setup-ruby` | Jak wyżej oraz Filament i OSMesa |
+| Windows | Zbudowany przez MSVC | Jak w macOS |
 | Wine na Ubuntu 24.04 | Ten sam plik co w Windows | Jak w Windows |
 
-- Windows na ARM64 nie jest testowany, bo nie ma dla niego gotowych bibliotek MuJoCo 4.2.0.
+- Windows na ARM64 i Mac z procesorem Intel nie są testowane, bo nie ma dla nich gotowych bibliotek MuJoCo 4.2.0.
 - Gotowe wersje MSVC istnieją od Ruby 3.4. Starsze CI kompiluje ze źródeł i trzyma w pamięci podręcznej,
   więc pierwsze uruchomienie trwa dłużej. Po zmianie sposobu kompilacji trzeba zwiększyć numer na końcu `key`.
 - W Windows i Wine Cucumber i przeglądarka działają w zwykłym Ruby, a programy z tutoriali w Ruby z MSVC.
   Jego katalog wskazuje zmienna `TUTORIAL_RUBY_DIR`.
 - Po zmianie wersji Ruby lub systemów w CI trzeba poprawić opis w `rb_mujoco.gemspec` i tabelę „Zgodność” w `README.md`.
 - Kod gemu, testów i tutoriali musi działać w Ruby 3.1. Generator w `tools/` wymaga 3.2.
+
+## Wydanie
+
+1. Numer w `lib/rb_mujoco/version.rb` i opis zmian w [CHANGELOG.md](CHANGELOG.md).
+2. `rake coverage` bez braków i zielone CI na `main`.
+3. Tag `v<wersja>` i wydanie w GitHub z plikiem gemu.
+4. Publikacja: `gem build rb_mujoco.gemspec` i `gem push rb_mujoco-<wersja>.gem`. Wymaga konta na RubyGems z MFA,
+   więc robi to właściciel. Opublikowanej wersji nie można podmienić.
 
 ## Tutoriale
 

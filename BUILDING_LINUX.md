@@ -1,13 +1,13 @@
 # Budowanie i instalacja w systemie Linux
 
 Instrukcja działa na Ubuntu 24.04 (x86_64 i ARM64) z Ruby 3.1 lub nowszym. Polecenia z kroków 1–5 zostały sprawdzone.
-Wykonuj je w katalogu repozytorium, w jednym terminalu.
+Wykonuj je po kolei w jednym terminalu. Możesz zacząć w dowolnym katalogu.
 
 ## 1. Programy
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y ruby ruby-dev build-essential python3-pip unzip
+sudo apt-get install -y git ruby ruby-dev build-essential python3-pip unzip
 ```
 
 Python służy tylko do pobrania bibliotek.
@@ -44,7 +44,12 @@ do generowania kodu i testów. Aby ustawić je na stałe, dopisz te wiersze raze
 
 ## 4. Budowanie i instalacja gemu
 
+Pobierz repozytorium i wejdź do jego katalogu, bo `gem build` szuka pliku `rb_mujoco.gemspec` w bieżącym katalogu.
+Jeśli masz już repozytorium, zamiast `git clone` wejdź do jego katalogu i wykonaj `git pull`.
+
 ```sh
+git clone https://github.com/InzLukaszFuszara/RbMuJoCo_AI.git "$HOME/RbMuJoCo_AI"
+cd "$HOME/RbMuJoCo_AI"
 gem build rb_mujoco.gemspec -o rb_mujoco.gem
 gem install --user-install rb_mujoco.gem
 ```
@@ -60,6 +65,8 @@ ruby -e 'require "rb_mujoco"; puts MuJoCo.mj_version_string'
 Wynik: `4.2.0`.
 
 ## Testy i przykład
+
+Te polecenia wykonaj w katalogu repozytorium.
 
 ```sh
 sudo apt-get install -y libgtk-4-dev libgirepository1.0-dev mesa-vulkan-drivers libosmesa6 libegl1 \
@@ -90,6 +97,8 @@ Po instalacji ustaw `MUJOCO_LIB` na plik `libmujoco.so.4.2.0` z katalogu docelow
 
 | Komunikat | Rozwiązanie |
 |---|---|
+| `git: command not found` | Nie ma programów z kroku 1. Zainstaluj je i powtórz polecenia od `git clone` |
+| `Couldn't find a gemspec file matching 'rb_mujoco.gemspec'` | Terminal nie jest w katalogu repozytorium. Wykonaj `cd "$HOME/RbMuJoCo_AI"` i powtórz polecenie |
 | `cannot open ..., set MUJOCO_LIB` | Zmienna nie wskazuje istniejącego pliku biblioteki |
 | `Failed to read filament asset` | Katalog `assets` nie leży obok `libmujoco_filament.so` |
 | `Vulkan is not available` | Zainstaluj `mesa-vulkan-drivers` i ustaw `MUJOCO_SOFTWARE_RENDERING=1` |

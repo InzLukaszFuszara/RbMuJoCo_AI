@@ -8,7 +8,7 @@ module MuJoCo
   module Library
     # Environment variable and default names of every library.
     SOURCES = {
-      mujoco: ['MUJOCO_LIB', %w[mujoco libmujoco.so.4.2.0]],
+      mujoco: ['MUJOCO_LIB', %w[mujoco libmujoco.so.4.2.0 libmujoco.4.2.0.dylib]],
       filament: ['MUJOCO_FILAMENT_LIB', %w[mujoco_filament]],
       math: [nil, FFI::Platform.windows? ? %w[msvcrt] : %w[libm.so.6 m]]
     }.freeze

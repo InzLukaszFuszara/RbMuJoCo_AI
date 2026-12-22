@@ -13,7 +13,7 @@ steps:
       For the Windows version of Ruby there is a separate guide in `BUILDING_WINE.md` (in Polish).
     shell: |
       sudo apt-get update
-      sudo apt-get install -y ruby ruby-dev build-essential python3-pip unzip
+      sudo apt-get install -y git ruby ruby-dev build-essential python3-pip unzip
   - pl: |
       Pobierz biblioteki MuJoCo 4.2.0. Są w paczkach Pythona, które są zwykłymi archiwami ZIP.
       Python służy tylko do pobrania plików.
@@ -24,7 +24,7 @@ steps:
       export MUJOCO_HOME="$HOME/mujoco-4.2.0"
       mkdir -p "$MUJOCO_HOME/wheels"
       pip download mujoco-core==4.2.0 mujoco-studio==4.2.0 --no-deps --only-binary=:all: \
-        --platform manylinux_2_28_x86_64 --python-version 313 -d "$MUJOCO_HOME/wheels"
+        --platform "manylinux_2_28_$(uname -m)" --python-version 313 -d "$MUJOCO_HOME/wheels"
       for wheel in "$MUJOCO_HOME"/wheels/*.whl; do unzip -qo "$wheel" -d "$MUJOCO_HOME"; done
   - pl: |
       Wskaż gemowi, gdzie leżą biblioteki. `MUJOCO_LIB` to symulacja, a `MUJOCO_FILAMENT_LIB` to rysowanie obrazu,
@@ -37,9 +37,15 @@ steps:
     shell: |
       export MUJOCO_LIB="$MUJOCO_HOME/mujoco/libmujoco.so.4.2.0"
       export MUJOCO_FILAMENT_LIB="$MUJOCO_HOME/mujoco/libmujoco_filament.so"
-  - pl: Przejdź do katalogu repozytorium RbMuJoCo_AI, zbuduj gem i zainstaluj go.
-    en: Go to the directory of the RbMuJoCo_AI repository, build the gem and install it.
+  - pl: |
+      Pobierz repozytorium RbMuJoCo_AI, wejdź do jego katalogu, zbuduj gem i zainstaluj go.
+      Polecenie `gem build` działa tylko w katalogu, w którym jest plik `rb_mujoco.gemspec`.
+    en: |
+      Download the RbMuJoCo_AI repository, go to its directory, build the gem and install it.
+      The command `gem build` only works in the directory that contains the file `rb_mujoco.gemspec`.
     shell: |
+      git clone https://github.com/InzLukaszFuszara/RbMuJoCo_AI.git "$HOME/RbMuJoCo_AI"
+      cd "$HOME/RbMuJoCo_AI"
       gem build rb_mujoco.gemspec -o rb_mujoco.gem
       gem install --user-install rb_mujoco.gem
   - pl: |

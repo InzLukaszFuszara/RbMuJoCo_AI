@@ -1,7 +1,7 @@
 # Budowanie i instalacja w Wine
 
 Instrukcja uruchamia gem w Ruby dla Windows pod Wine 9.0 na Ubuntu 24.04 (x86_64). Polecenia zostały sprawdzone.
-Wykonuj je w katalogu repozytorium, w jednym terminalu. Kompilacja Ruby trwa kilka minut.
+Wykonuj je po kolei w jednym terminalu. Możesz zacząć w dowolnym katalogu. Kompilacja Ruby trwa kilka minut.
 
 Gotowy RubyInstaller 3.3 kończy pracę w Wine 9.0 komunikatem `unexpected ucrtbase.dll`, bo Ruby wymaga oryginalnej
 biblioteki `ucrtbase.dll` z Windows. Dlatego kroki 2 i 3 budują Ruby, które korzysta z `msvcrt.dll`.
@@ -20,7 +20,7 @@ biblioteki `ucrtbase.dll` z Windows. Dlatego kroki 2 i 3 budują Ruby, które ko
 ```sh
 sudo apt-get update
 sudo apt-get install -y wine wine64 gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix \
-  build-essential ruby ruby-dev python3-pip unzip curl xz-utils
+  build-essential git ruby ruby-dev python3-pip unzip curl xz-utils
 ```
 
 ## 2. Ruby dla Windows
@@ -76,7 +76,12 @@ unzip -qo "$WINE_HOME"/pobrane/mujoco_core-*.whl -d "$WINE_HOME/mujoco"
 
 ## 5. Budowanie i instalacja gemu
 
+Pobierz repozytorium i wejdź do jego katalogu, bo `gem build` szuka pliku `rb_mujoco.gemspec` w bieżącym katalogu.
+Jeśli masz już repozytorium, zamiast `git clone` wejdź do jego katalogu i wykonaj `git pull`.
+
 ```sh
+git clone https://github.com/InzLukaszFuszara/RbMuJoCo_AI.git "$HOME/RbMuJoCo_AI"
+cd "$HOME/RbMuJoCo_AI"
 gem build rb_mujoco.gemspec -o rb_mujoco.gem
 gem install --local --force --ignore-dependencies --no-document --platform x64-mingw32 \
   --install-dir "$WINE_HOME/ruby/lib/ruby/gems/3.2.0" "$FFI/ffi-1.17.4-x64-mingw32.gem" rb_mujoco.gem
@@ -95,6 +100,8 @@ Pierwsze wywołanie tworzy katalog Wine i trwa dłużej. Wynik: `4.2.0`.
 
 ## Testy
 
+Te polecenia wykonaj w katalogu repozytorium.
+
 ```sh
 export MUJOCO_PLUGIN_LIB="$(winepath -w "$WINE_HOME/mujoco/mujoco/plugin/actuator.dll")"
 export MUJOCO_SDF_LIB="$(winepath -w "$WINE_HOME/mujoco/mujoco/plugin/sdf_plugin.dll")"
@@ -107,6 +114,8 @@ Testy `test_opengl.rb` i `test_filament.rb` są pomijane.
 
 | Komunikat | Rozwiązanie |
 |---|---|
+| `git: command not found` | Nie ma programów z kroku 1. Zainstaluj je i powtórz polecenia od `git clone` |
+| `Couldn't find a gemspec file matching 'rb_mujoco.gemspec'` | Terminal nie jest w katalogu repozytorium. Wykonaj `cd "$HOME/RbMuJoCo_AI"` i powtórz polecenie |
 | `free(): invalid pointer` zaraz po starcie Wine | Brakuje katalogu `/run/user/<UID>`. Utwórz go: `sudo install -d -m 700 -o "$USER" "/run/user/$(id -u)"` |
 | `it looks like wine32 is missing` | Ostrzeżenie bez znaczenia, gem jest 64-bitowy |
 | `unexpected ucrtbase.dll` | Uruchomiono RubyInstaller zamiast Ruby z kroku 2 |

@@ -13,13 +13,14 @@ Gem::Specification.new do |spec|
 
     Tutorials in English and Polish, from the first steps to expert level: https://inzlukaszfuszara.github.io/RbMuJoCo_AI/
 
-    Tested with Ruby 3.1, 3.2, 3.3, 3.4 and 4.0 on Linux (Ubuntu 24.04, x86_64 and ARM64), Windows (x86_64) and
-    Wine (x86_64). Not tested yet: macOS and Windows on ARM64. 32-bit systems are not supported, because MuJoCo has
-    no libraries for them.
+    Tested with Ruby 3.1, 3.2, 3.3, 3.4 and 4.0 on Linux (Ubuntu 24.04, x86_64 and ARM64), macOS 15 (ARM64), Windows
+    (x86_64) and Wine (x86_64). The Filament renderer is tested only on Linux. MuJoCo has no ready libraries for
+    32-bit systems, Macs with Intel processors and Windows on ARM64.
   TEXT
   spec.homepage = 'https://github.com/InzLukaszFuszara/RbMuJoCo_AI'
   spec.metadata = {
     'bug_tracker_uri' => "#{spec.homepage}/issues",
+    'changelog_uri' => "#{spec.homepage}/blob/main/CHANGELOG.md",
     'documentation_uri' => 'https://inzlukaszfuszara.github.io/RbMuJoCo_AI/',
     'source_code_uri' => "#{spec.homepage}/tree/main",
     'rubygems_mfa_required' => 'true'

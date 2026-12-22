@@ -8,11 +8,11 @@ Gem udostępnia wszystkie 672 funkcje MuJoCo 4.2.0 oraz struktury, stałe i call
 | | Sprawdzone w CI | Niesprawdzone |
 |---|---|---|
 | Ruby | 3.1, 3.2, 3.3, 3.4, 4.0 | Nowsze wersje. Starszych niż 3.1 gem nie obsługuje. |
-| Architektura | x86_64 (64-bitowe Intel i AMD), ARM64 (aarch64) tylko na Linuksie | ARM64 w innych systemach |
-| System | Ubuntu 24.04, Windows, Wine | macOS, inne dystrybucje Linuksa |
+| Linux | Ubuntu 24.04 na x86_64 i ARM64 | Inne dystrybucje |
+| macOS | macOS 15 na ARM64 (Apple) | Inne wersje, renderery OpenGL i Filament |
+| Windows i Wine | x86_64 | Renderery OpenGL i Filament |
 
-Systemy 32-bitowe nie są obsługiwane, bo MuJoCo nie ma dla nich bibliotek. W Windows i Wine testy pomijają renderer
-Filament i OSMesa.
+Dla systemów 32-bitowych, komputerów Mac z procesorem Intel i Windows na ARM64 nie ma gotowych bibliotek MuJoCo 4.2.0.
 
 ## Instalacja
 
@@ -20,6 +20,8 @@ Gem korzysta z bibliotek MuJoCo 4.2.0, które instaluje się osobno. Budowanie i
 
 - [BUILDING_LINUX.md](BUILDING_LINUX.md) dla systemu Linux,
 - [BUILDING_WINE.md](BUILDING_WINE.md) dla Ruby w wersji Windows pod Wine.
+
+Obie instrukcje zawierają pobranie repozytorium. Polecenie `gem build` działa tylko w jego katalogu.
 
 ## Użycie
 
@@ -83,7 +85,8 @@ MUJOCO_INCLUDE=/sciezka/do/include rake generate roadmap # po zmianie wersji MuJ
 ```
 
 Zasady projektu opisuje [KNOWLEDGE.md](KNOWLEDGE.md), plan i tabelę nazw [ROADMAP.md](ROADMAP.md),
-a testy wizualne [VISUAL.md](VISUAL.md).
+testy wizualne [VISUAL.md](VISUAL.md),
+a zmiany w wersjach [CHANGELOG.md](CHANGELOG.md).
 
 ## Licencje
 

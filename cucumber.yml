@@ -1,3 +1,5 @@
 default: --publish-quiet --tags "not @instalacja" --format progress
+# Filament draws with Metal on macOS, the gem is tested with Vulkan.
+macos: --publish-quiet --tags "not @instalacja and not @filament" --format progress
 # Filament for Windows comes without Vulkan.
 windows: --publish-quiet --tags "not @instalacja and not @filament" --format progress

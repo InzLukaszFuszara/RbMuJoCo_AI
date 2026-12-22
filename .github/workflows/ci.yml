@@ -57,6 +57,33 @@ jobs:
         if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
         run: bundle exec cucumber
 
+  # MuJoCo has libraries only for Macs with Apple processors.
+  macos:
+    name: macOS 15 ARM64, Ruby ${{ matrix.ruby }}
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ['3.1', '3.2', '3.3', '3.4', '4.0']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      # The tutorials run outside the bundle, like on the computer of a user.
+      - run: gem install --no-document ffi
+      - uses: ./.github/actions/mujoco
+        with:
+          platform: macos
+      - name: Unit tests
+        id: unit
+        run: bundle exec rake test
+      - name: Cucumber
+        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
+        run: bundle exec cucumber -p macos
+
   # Ruby compiled with MSVC, together with ffi and minitest. Windows and Wine test the same files.
   msvc:
     name: Build Ruby ${{ matrix.ruby }} with MSVC
