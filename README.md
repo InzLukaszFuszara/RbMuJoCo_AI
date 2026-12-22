@@ -42,6 +42,12 @@ Callback jest zwykłym blokiem:
 MuJoCo.mjcb_control = ->(model, data) { data.ctrl[0] = -data.qvel[0] }
 ```
 
+## Tutoriale
+
+[tutorials/dist/index.html](tutorials/dist/index.html) to strona z 35 tutorialami po polsku i po angielsku:
+20 podstawowych, 10 średnio zaawansowanych i 5 eksperckich. Pobierz repozytorium i otwórz ten plik w przeglądarce.
+Nie potrzebuje serwera ani internetu.
+
 ## Przykład z oknem
 
 ```sh
@@ -59,6 +65,9 @@ rake rubocop   # styl kodu
 rake rdoc      # dokumentacja w katalogu doc/
 rake coverage  # funkcje C bez testu
 rake visual    # zrzuty ekranu przeglądarki
+rake tutorials:build        # obrazy i strona z tutorialami (Node.js 22, ImageMagick)
+rake tutorials:test         # wykonanie wszystkich tutoriali przez Cucumber (Chrome lub Chromium)
+rake tutorials:install_test # instalacja od zera według pierwszego tutorialu
 MUJOCO_INCLUDE=/sciezka/do/include rake generate roadmap # po zmianie wersji MuJoCo
 ```
 
@@ -69,8 +78,8 @@ a testy wizualne [VISUAL.md](VISUAL.md).
 
 | Część | Licencja |
 |---|---|
-| Kod: `lib/`, `tools/`, `test/`, `examples/` i pliki konfiguracyjne | [GPL-3.0](LICENSE) |
-| Dokumentacja: pliki `*.md` i zrzuty ekranu | [CC BY-SA 4.0](LICENSE-DOCS) |
+| Kod: `lib/`, `tools/`, `test/`, `examples/`, `features/`, `tutorials/` i pliki konfiguracyjne | [GPL-3.0](LICENSE) |
+| Dokumentacja: pliki `*.md`, zrzuty ekranu oraz teksty i obrazy tutoriali | [CC BY-SA 4.0](LICENSE-DOCS) |
 | Opisy funkcji i pól w `lib/rb_mujoco/generated/`, przejęte z nagłówków MuJoCo | [Apache-2.0](LICENSES/Apache-2.0.txt), Copyright DeepMind Technologies Limited |
 
 MuJoCo jest osobną biblioteką na licencji Apache-2.0 i nie jest częścią gemu.

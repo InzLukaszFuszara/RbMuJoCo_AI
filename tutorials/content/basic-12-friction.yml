@@ -1,0 +1,72 @@
+title:
+  pl: Tarcie na równi pochyłej
+  en: Friction on a slope
+goal:
+  pl: Sprawdzisz, przy jakim tarciu klocek zatrzyma się na pochyłości.
+  en: You will check how much friction it takes to hold a box on a slope.
+steps:
+  - pl: |
+      Powierzchnia i klocek są pochylone o 20 stopni. Klocek leży tuż nad powierzchnią.
+      Gdy stykają się dwie bryły, MuJoCo bierze większe z dwóch tarć, dlatego obie zaczynają od tarcia bliskiego zera.
+    en: |
+      The surface and the box are tilted by 20 degrees. The box sits right on the surface.
+      When two shapes touch, MuJoCo takes the larger of the two frictions, so both start with almost none.
+    file: model.xml
+    code: |
+      <mujoco>
+        <default>
+          <geom friction=".01"/>
+        </default>
+        <worldbody>
+          <light pos="0 0 4"/>
+          <body euler="0 20 0">
+            <geom name="slope" type="box" size="3 .5 .05" pos="0 0 -.05" rgba=".8 .8 .8 1"/>
+          </body>
+          <body euler="0 20 0" pos="-.684 0 .385">
+            <freejoint/>
+            <geom name="box" type="box" size=".1 .1 .1" rgba=".8 .4 .2 1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Tarcie każdej geometrii to trzy liczby: poślizg, skręcanie i toczenie. Zmieniamy pierwszą z nich dla klocka.
+      Z fizyki wiadomo, że klocek nie zjedzie, gdy tarcie jest większe od tangensa kąta, czyli od 0,36.
+    en: |
+      The friction of each geom is three numbers: sliding, twisting and rolling. We change the first one for the box.
+      Physics tells us that the box stays put when friction is larger than the tangent of the angle, which is 0.36.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      box = MuJoCo.mj_name2id(model, MuJoCo::MJOBJ_GEOM, 'box')
+      puts format('tan 20 = %.2f', Math.tan(20 * Math::PI / 180))
+  - pl: Dla każdej wartości uruchamiamy sekundę symulacji od początku i mierzymy przebytą drogę.
+    en: For each value we run one second of simulation from the start and measure the distance.
+    code: |
+
+      [0.1, 0.3, 0.5].each do |friction|
+        model.geom_friction.row(box)[0] = friction
+        MuJoCo.mj_reset_data(model, data)
+        start = data.qpos.first(3)
+        500.times { MuJoCo.mj_step(model, data) }
+        distance = MuJoCo.mju_dist3(start, data.qpos.first(3))
+        puts format('friction %.1f: %.1f m', friction, distance)
+      end
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  tan 20 = 0.36
+  friction 0.1: 1.2 m
+  friction 0.3: 0.3 m
+  friction 0.5: 0.0 m
+exercise:
+  pl: Sprawdź wartości po obu stronach granicy, 0,2 i 0,4.
+  en: Check values on both sides of the limit, 0.2 and 0.4.
+  from: "[0.1, 0.3, 0.5]"
+  to: "[0.2, 0.4]"
+  output: |
+    tan 20 = 0.36
+    friction 0.2: 0.8 m
+    friction 0.4: 0.0 m

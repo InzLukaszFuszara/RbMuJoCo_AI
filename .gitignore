@@ -5,3 +5,4 @@
 /MUJOCO_LOG.TXT
 /test/visual/screens/viewer.log
 /*.gem
+/tutorials/site/node_modules/

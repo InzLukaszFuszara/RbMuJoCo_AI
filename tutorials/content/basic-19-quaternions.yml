@@ -1,0 +1,86 @@
+title:
+  pl: Obroty i kwaterniony
+  en: Rotations and quaternions
+goal:
+  pl: Obrócisz strzałkę w modelu i zrozumiesz cztery liczby, którymi MuJoCo zapisuje obrót.
+  en: You will turn an arrow in a model and understand the four numbers MuJoCo uses for rotation.
+steps:
+  - pl: |
+      Strzałka wskazuje kierunek X. Punkt `tip` leży na jej końcu, metr od środka.
+    en: |
+      The arrow points along X. The site `tip` is at its end, one metre from the centre.
+    file: model.xml
+    code: |
+      <mujoco>
+        <option gravity="0 0 0"/>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <body name="arrow" pos="0 0 1">
+            <freejoint/>
+            <geom type="capsule" fromto="0 0 0 .9 0 0" size=".02" rgba=".9 .3 .1 1"/>
+            <geom type="box" pos=".9 0 0" size=".08 .05 .05" rgba=".9 .3 .1 1"/>
+            <site name="tip" pos="1 0 0"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Kwaternion łatwo zbudować z osi i kąta. Pierwsza liczba to cosinus połowy kąta, a pozostałe wskazują oś.
+    en: |
+      A quaternion is easy to build from an axis and an angle. The first number is the cosine of half the angle,
+      and the others point along the axis.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+
+      def quaternion(axis, degrees)
+        Array.new(4, 0.0).tap { |quat| MuJoCo.mju_axis_angle2quat(quat, axis, degrees * Math::PI / 180) }
+      end
+
+      def rounded(values) = values.map { |value| value.round(2) + 0.0 }
+
+      left = quaternion([0, 0, 1], 90)
+      up = quaternion([0, 1, 0], -90)
+      puts "turn left: #{rounded(left)}"
+  - pl: |
+      Obroty składa się mnożeniem. Kolejność ma znaczenie: najpierw działa obrót zapisany po prawej stronie.
+      W `qpos` swobodnego ciała kwaternion zajmuje miejsca od 3 do 6.
+    en: |
+      Rotations are combined by multiplication. The order matters: the rotation on the right acts first.
+      In the `qpos` of a free body the quaternion takes places 3 to 6.
+    code: |
+
+      both = Array.new(4, 0.0)
+      MuJoCo.mju_mul_quat(both, left, up)
+
+      { 'left' => left, 'up' => up, 'up, then left' => both }.each do |label, quat|
+        quat.each_with_index { |value, index| data.qpos[3 + index] = value }
+        MuJoCo.mj_forward(model, data)
+        puts "#{label}: tip at #{rounded(data.site_xpos.row(0))}"
+      end
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  turn left: [0.71, 0.0, 0.0, 0.71]
+  left: tip at [0.0, 1.0, 1.0]
+  up: tip at [0.0, 0.0, 2.0]
+  up, then left: tip at [0.0, 0.0, 2.0]
+after:
+  pl: Strzałka skierowana w górę pozostaje pionowa także po obrocie w lewo, bo obraca się wokół własnej osi.
+  en: An arrow that points up stays vertical after the turn to the left, because it turns around its own axis.
+exercise:
+  pl: |
+    Zamień kolejność mnożenia i sprawdź, dokąd teraz wskazuje strzałka.
+    Ostatni wiersz pokaże wtedy obrót w odwrotnej kolejności: najpierw w lewo, potem w górę.
+  en: |
+    Swap the order of multiplication and see where the arrow points now.
+    The last line will then show the opposite order: first left, then up.
+  from: MuJoCo.mju_mul_quat(both, left, up)
+  to: MuJoCo.mju_mul_quat(both, up, left)
+  output: |
+    turn left: [0.71, 0.0, 0.0, 0.71]
+    left: tip at [0.0, 1.0, 1.0]
+    up: tip at [0.0, 0.0, 2.0]
+    up, then left: tip at [0.0, 1.0, 1.0]

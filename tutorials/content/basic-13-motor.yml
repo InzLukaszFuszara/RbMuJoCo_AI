@@ -1,0 +1,71 @@
+title:
+  pl: Silnik i sygnał sterujący
+  en: Motor and control signal
+goal:
+  pl: Napędzisz koło silnikiem i sprawdzisz, od czego zależy jego prędkość.
+  en: You will drive a wheel with a motor and find out what its speed depends on.
+steps:
+  - pl: |
+      Element `motor` działa na przegub momentem siły. Atrybut `damping` to opór, który rośnie z prędkością,
+      a `ctrlrange` ogranicza sygnał sterujący.
+    en: |
+      The `motor` element applies a torque to a joint. The `damping` attribute is a resistance that grows with speed,
+      and `ctrlrange` limits the control signal.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -2 2"/>
+          <body pos="0 0 .5">
+            <joint name="axle" type="hinge" axis="0 1 0" damping=".1"/>
+            <geom type="cylinder" fromto="0 -.03 0 0 .03 0" size=".2" mass="1" rgba=".3 .3 .3 1"/>
+            <geom type="box" pos="0 -.04 .12" size=".02 .01 .05" mass="0" rgba="1 .8 0 1"/>
+          </body>
+        </worldbody>
+        <actuator>
+          <motor name="drive" joint="axle" ctrlrange="-1 1"/>
+        </actuator>
+      </mujoco>
+  - pl: |
+      Sygnał sterujący wpisuje się do `data.ctrl`. Zostaje tam, dopóki go nie zmienisz, więc wystarczy ustawić go raz.
+    en: |
+      The control signal goes into `data.ctrl`. It stays there until you change it, so setting it once is enough.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+  - pl: |
+      Koło rozpędza się, aż opór zrówna się z momentem silnika. Prędkość dąży do ilorazu momentu i oporu.
+      W trzeciej próbie sygnał przekracza dozwolony zakres.
+    en: |
+      The wheel speeds up until the resistance equals the torque of the motor. The speed approaches torque divided by damping.
+      In the third run the signal is outside the allowed range.
+    code: |
+
+      [0.5, -0.5, 3].each do |torque|
+        MuJoCo.mj_reset_data(model, data)
+        data.ctrl[0] = torque
+        1000.times { MuJoCo.mj_step(model, data) }
+        puts format('ctrl %4.1f  torque %4.1f  speed %6.2f rad/s', torque, data.actuator_force[0], data.qvel[0])
+      end
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  ctrl  0.5  torque  0.5  speed   5.00 rad/s
+  ctrl -0.5  torque -0.5  speed  -5.00 rad/s
+  ctrl  3.0  torque  1.0  speed  10.00 rad/s
+after:
+  pl: MuJoCo przycięło sygnał 3 do granicy 1, dlatego moment nie przekroczył 1 Nm.
+  en: MuJoCo clipped the signal of 3 to the limit of 1, so the torque did not exceed 1 Nm.
+exercise:
+  pl: Zmniejsz opór osi o połowę. Jak zmieni się prędkość?
+  en: Halve the damping of the axle. How does the speed change?
+  file: model.xml
+  from: damping=".1"
+  to: damping=".05"
+  output: |
+    ctrl  0.5  torque  0.5  speed   9.93 rad/s
+    ctrl -0.5  torque -0.5  speed  -9.93 rad/s
+    ctrl  3.0  torque  1.0  speed  19.86 rad/s

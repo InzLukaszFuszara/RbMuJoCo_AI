@@ -1,0 +1,171 @@
+title:
+  pl: Obraz sceny w pliku PNG
+  en: A picture of the scene in a PNG file
+goal:
+  pl: Narysujesz scenę rendererem Filament i zapiszesz ją jako plik PNG, bez otwierania okna.
+  en: You will draw a scene with the Filament renderer and save it as a PNG file, without opening a window.
+image: scene.png
+requires: filament
+steps:
+  - pl: Scena z trzema bryłami na podłodze.
+    en: A scene with three shapes on a floor.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <geom type="plane" size="1.5 1.5 .1" rgba=".75 .8 .85 1"/>
+          <geom type="box" pos="-.5 0 .2" size=".2 .2 .2" rgba=".8 .25 .2 1"/>
+          <geom type="sphere" pos="0 .3 .25" size=".25" rgba=".2 .6 .3 1"/>
+          <geom type="cylinder" pos=".5 -.1 .3" size=".15 .3" rgba=".2 .35 .8 1"/>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Rysowanie ma dwa etapy. W pierwszym `mjv_update_scene` zamienia stan symulacji w listę brył widzianych przez kamerę.
+      Tutaj kamera patrzy na środek sceny z odległości 3,4 m i z wysokości 30 stopni.
+    en: |
+      Drawing has two stages. In the first one `mjv_update_scene` turns the state of the simulation into a list of shapes
+      seen by a camera. Here the camera looks at the middle of the scene from 3.4 m away and 30 degrees above.
+    code: |
+      require 'rb_mujoco'
+      require 'zlib'
+
+      WIDTH = 640
+      HEIGHT = 360
+
+      # A struct filled with default values by the given function.
+      def default(type, function) = MuJoCo.const_get(type).new.tap { |struct| MuJoCo.public_send(function, struct) }
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      MuJoCo.mj_forward(model, data)
+
+      camera = default(:MjvCamera, :mjv_default_camera)
+      camera.lookat = [0, 0, 0.2]
+      camera.distance = 3.4
+      camera.azimuth = 110
+      camera.elevation = -30
+
+      view = default(:MjvScene, :mjv_default_scene)
+      MuJoCo.mjv_make_scene(model, view, 100)
+      MuJoCo.mjv_update_scene(model, data, default(:MjvOption, :mjv_default_option), nil, camera, MuJoCo::MJCAT_ALL, view)
+      puts "shapes in the scene: #{view.ngeom}"
+  - pl: |
+      Drugi etap to renderer. Kontekst łączy się z kartą graficzną przez Vulkan. Na komputerze bez karty uruchom program
+      ze zmienną `MUJOCO_SOFTWARE_RENDERING=1`, a obraz policzy procesor. Potrzebny jest wtedy pakiet `mesa-vulkan-drivers`.
+      `target` to obraz w pamięci, na którym powstaje rysunek.
+    en: |
+      The second stage is the renderer. The context connects to the graphics card through Vulkan. On a computer without one,
+      run the program with the variable `MUJOCO_SOFTWARE_RENDERING=1` and the processor will compute the picture.
+      This needs the package `mesa-vulkan-drivers`. `target` is the image in memory that receives the drawing.
+    code: |
+
+      config = default(:MjrfContextConfig, :mjrf_default_context_config)
+      config.graphics_api = MuJoCo::MJGRAPHICS_API_VULKAN
+      config.software_rendering = ENV.key?('MUJOCO_SOFTWARE_RENDERING')
+      context = MuJoCo.mjrf_create_context(config) or abort 'Vulkan is not available'
+      MuJoCo.mjrf_set_clear_color(context, [0.9, 0.94, 1])
+      scene = MuJoCo.mjrf_create_scene(context, default(:MjrfSceneParams, :mjrf_default_scene_params))
+
+      target_config = default(:MjrfRenderTargetConfig, :mjrf_default_render_target_config)
+      target_config.width = WIDTH
+      target_config.height = HEIGHT
+      target_config.color_format = MuJoCo::MJPIXEL_FORMAT_RGB8
+      target_config.depth_format = MuJoCo::MJPIXEL_FORMAT_DEPTH32F
+      target = MuJoCo.mjrf_create_render_target(context, target_config)
+  - pl: Dodaj słońce, a potem po jednym obiekcie renderera na każdą bryłę z pierwszego etapu.
+    en: Add the sun, and then one renderer object for every shape from the first stage.
+    code: |
+
+      light = default(:MjrfLightParams, :mjrf_default_light_params)
+      light.type = MuJoCo::MJLIGHT_DIRECTIONAL
+      light.color = [1, 1, 1]
+      light.intensity = 100_000
+      light.cast_shadow = true
+      sun = MuJoCo.mjrf_create_light(context, light)
+      MuJoCo.mjrf_set_light_pose(sun, [0, 0, 5], [0.4, 0.5, -1])
+      MuJoCo.mjrf_add_scene_light(scene, sun)
+
+      objects = Array.new(view.ngeom) do |index|
+        geom = MuJoCo::MjvGeom.new(view[:geoms] + (index * MuJoCo::MjvGeom.size))
+        material = default(:MjrfMaterial, :mjrf_default_material)
+        material.color = geom.rgba
+        material.metallic = 0
+        material.roughness = 0.6
+        MuJoCo.mjrf_create_renderable(context, default(:MjrfRenderableParams, :mjrf_default_renderable_params)).tap do |item|
+          MuJoCo.mjrf_set_renderable_geom_mesh(item, geom.type, 32, 48, 8)
+          MuJoCo.mjrf_set_renderable_material(item, material)
+          MuJoCo.mjrf_set_renderable_pose(item, geom.pos, geom.mat)
+          MuJoCo.mjrf_set_renderable_size(item, geom.size)
+          MuJoCo.mjrf_add_scene_renderable(scene, item)
+        end
+      end
+  - pl: |
+      Zlecenie rysowania wskazuje scenę, kamerę i obraz docelowy, a zlecenie odczytu pamięć na piksele.
+      Renderer pracuje w tle, dlatego na wynik trzeba zaczekać.
+      Podczas pracy wypisuje też kilka wierszy informacji o karcie graficznej.
+    en: |
+      The render request names the scene, the camera and the target image, and the read request names the memory for the
+      pixels. The renderer works in the background, so you have to wait for the result.
+      While working it also prints a few lines about the graphics card.
+    code: |
+
+      request = default(:MjrfRenderRequest, :mjrf_default_render_request)
+      request.scene = scene
+      request.camera = MuJoCo.mjv_average_camera(*view.camera)
+      request.target = target
+      request.viewport.width = WIDTH
+      request.viewport.height = HEIGHT
+      request.headlight = true
+      request.headlight_intensity = 60_000
+      request.headlight_color = [1, 1, 1]
+
+      pixels = FFI::MemoryPointer.new(:uint8, WIDTH * HEIGHT * 3)
+      reading = default(:MjrfReadRequest, :mjrf_default_read_request)
+      reading.target = target
+      reading.output = pixels
+      reading.num_bytes = pixels.size
+
+      frame = MuJoCo.mjrf_render(context, request, 1, reading, 1)
+      MuJoCo.mjrf_wait_for_frame(context, frame)
+  - pl: |
+      Plik PNG składa się z bloków. Do ich zapisania wystarczy biblioteka `zlib`, która jest częścią Ruby.
+      Każdy wiersz obrazu zaczyna się od bajtu 0, który oznacza brak filtra.
+    en: |
+      A PNG file is made of chunks. The `zlib` library, which comes with Ruby, is all you need to write them.
+      Every row of the image starts with a byte of 0, which means no filter.
+    code: |
+
+      def chunk(name, content) = [content.bytesize, name, content, Zlib.crc32(name + content)].pack('Na4a*N')
+
+      rows = Array.new(HEIGHT) { |row| "\0".b + pixels.get_bytes(row * WIDTH * 3, WIDTH * 3) }
+      header = [WIDTH, HEIGHT, 8, 2, 0, 0, 0].pack('N2C5')
+      File.binwrite('scene.png', "\x89PNG\r\n\x1A\n".b + chunk('IHDR', header) +
+                                 chunk('IDAT', Zlib.deflate(rows.join)) + chunk('IEND', ''))
+      puts "scene.png: #{WIDTH} x #{HEIGHT}"
+  - pl: Zwolnij zasoby w odwrotnej kolejności.
+    en: Free the resources in reverse order.
+    code: |
+
+      objects.each { |item| MuJoCo.mjrf_destroy_renderable(item) }
+      MuJoCo.mjrf_destroy_light(sun)
+      MuJoCo.mjrf_destroy_render_target(target)
+      MuJoCo.mjrf_destroy_scene(scene)
+      MuJoCo.mjrf_destroy_context(context)
+      MuJoCo.mjv_free_scene(view)
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  shapes in the scene: 4
+  scene.png: 640 x 360
+exercise:
+  pl: Zrób większy obraz, w rozdzielczości Full HD.
+  en: Make a larger picture, in Full HD resolution.
+  from: |-
+    WIDTH = 640
+    HEIGHT = 360
+  to: |-
+    WIDTH = 1920
+    HEIGHT = 1080
+  output: |
+    shapes in the scene: 4
+    scene.png: 1920 x 1080

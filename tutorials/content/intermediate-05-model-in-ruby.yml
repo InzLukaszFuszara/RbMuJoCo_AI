@@ -1,0 +1,88 @@
+title:
+  pl: Model budowany w Ruby
+  en: A model built in Ruby
+goal:
+  pl: Zbudujesz łańcuch o dowolnej liczbie ogniw bez pisania pliku XML.
+  en: You will build a chain with any number of links without writing an XML file.
+steps:
+  - pl: |
+      `MjSpec` to model, który można edytować. Zaczyna się od pustego świata, a kolejne ciała dodaje do wybranego rodzica.
+      Drugi argument `mjs_add_body` to ustawienia domyślne. `nil` oznacza zwykłe.
+    en: |
+      `MjSpec` is a model that you can edit. You start with an empty world and add bodies to a chosen parent.
+      The second argument of `mjs_add_body` is for default settings. `nil` means the ordinary ones.
+    code: |
+      require 'rb_mujoco'
+
+      LINKS = 5
+      LENGTH = 0.2
+
+      spec = MuJoCo.mj_make_spec
+      world = MuJoCo.mjs_find_body(spec, 'world')
+  - pl: |
+      Każde ogniwo wisi na poprzednim. Pola mają te same nazwy co atrybuty w MJCF, więc `geom.fromto` i `joint.axis`
+      wyglądają znajomo. Nazwę nadaje się przez `element`, wspólną część wszystkich obiektów modelu.
+    en: |
+      Every link hangs from the previous one. The fields have the same names as the attributes in MJCF, so `geom.fromto`
+      and `joint.axis` look familiar. A name is set through `element`, which all model objects share.
+    code: |
+
+      def add_link(parent, index)
+        body = MuJoCo.mjs_add_body(parent, nil)
+        MuJoCo.mjs_set_name(body.element, "link#{index}")
+        body.pos = [0, 0, index.zero? ? 2 : -LENGTH]
+
+        joint = MuJoCo.mjs_add_joint(body, nil)
+        joint.type = MuJoCo::MJJNT_HINGE
+        joint.axis = [0, 1, 0]
+
+        geom = MuJoCo.mjs_add_geom(body, nil)
+        geom.type = MuJoCo::MJGEOM_CAPSULE
+        geom.fromto = [0, 0, 0, 0, 0, -LENGTH]
+        geom.size[0] = 0.02
+        body
+      end
+
+      LINKS.times.reduce(world) { |parent, index| add_link(parent, index) }
+  - pl: |
+      `mj_compile` zamienia opis w gotowy model. Gdy coś się nie zgadza, zwraca `nil`, a komunikat podaje `mjs_get_error`.
+    en: |
+      `mj_compile` turns the description into a finished model. When something is wrong it returns `nil`,
+      and `mjs_get_error` gives the message.
+    code: |
+
+      model = MuJoCo.mj_compile(spec, nil) or abort MuJoCo.mjs_get_error(spec)
+      puts "bodies: #{model.nbody}, joints: #{model.njnt}, mass: #{MuJoCo.mj_get_totalmass(model).round(2)} kg"
+  - pl: Taki model można też zapisać jako MJCF, na przykład żeby obejrzeć go w innym programie.
+    en: You can also save such a model as MJCF, for example to view it in another program.
+    code: |
+
+      xml = +''
+      MuJoCo.mj_save_xml_string(spec, xml, 100_000, nil, 0)
+      File.write('chain.xml', xml)
+      puts xml.lines.grep(/<body/).map(&:strip)
+
+      MuJoCo.mj_delete_model(model)
+      MuJoCo.mj_delete_spec(spec)
+output: |
+  bodies: 6, joints: 5, mass: 1.42 kg
+  <body name="link0" pos="0 0 2">
+  <body name="link1" pos="0 0 -0.2">
+  <body name="link2" pos="0 0 -0.2">
+  <body name="link3" pos="0 0 -0.2">
+  <body name="link4" pos="0 0 -0.2">
+exercise:
+  pl: Zbuduj łańcuch z ośmiu ogniw.
+  en: Build a chain of eight links.
+  from: LINKS = 5
+  to: LINKS = 8
+  output: |
+    bodies: 9, joints: 8, mass: 2.28 kg
+    <body name="link0" pos="0 0 2">
+    <body name="link1" pos="0 0 -0.2">
+    <body name="link2" pos="0 0 -0.2">
+    <body name="link3" pos="0 0 -0.2">
+    <body name="link4" pos="0 0 -0.2">
+    <body name="link5" pos="0 0 -0.2">
+    <body name="link6" pos="0 0 -0.2">
+    <body name="link7" pos="0 0 -0.2">

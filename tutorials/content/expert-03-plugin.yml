@@ -1,0 +1,113 @@
+title:
+  pl: Plugin z własną siłą
+  en: A plugin with your own force
+goal:
+  pl: Dodasz do MuJoCo wiatr jako plugin napisany w Ruby i włączysz go z pliku XML.
+  en: You will add wind to MuJoCo as a plugin written in Ruby and turn it on from the XML file.
+steps:
+  - pl: |
+      Plugin rejestruje się pod nazwą, a model używa go w sekcji `extension`. Ma jeden parametr: siłę wiatru w niutonach.
+      Działa tylko na te ciała, które się do niego odwołują, tutaj na lekką piłkę, ale nie na ciężką.
+    en: |
+      A plugin is registered under a name, and the model uses it in the `extension` section. It has one parameter: the wind
+      force in newtons. It acts only on the bodies that refer to it, here on the light ball but not on the heavy one.
+    file: model.xml
+    code: |
+      <mujoco>
+        <extension>
+          <plugin plugin="ruby.wind">
+            <instance name="breeze">
+              <config key="force" value="0.4"/>
+            </instance>
+          </plugin>
+        </extension>
+        <worldbody>
+          <light pos="0 0 4"/>
+          <geom type="plane" size="3 2 .1" rgba=".8 .8 .8 1"/>
+          <body name="light" pos="0 .4 2">
+            <freejoint/>
+            <geom size=".1" mass=".1" rgba=".9 .8 .2 1"/>
+            <plugin instance="breeze"/>
+          </body>
+          <body name="heavy" pos="0 -.4 2">
+            <freejoint/>
+            <geom size=".1" mass="5" rgba=".3 .3 .3 1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Plugin to struktura z opisem i funkcjami zwrotnymi. `MJPLUGIN_PASSIVE` oznacza, że dodaje siły bierne.
+      Nazwy parametrów są w C tablicą adresów tekstów, więc trzeba ją zbudować. Teksty muszą istnieć tak długo jak plugin,
+      dlatego trzymamy je w stałej.
+    en: |
+      A plugin is a struct with a description and callbacks. `MJPLUGIN_PASSIVE` means that it adds passive forces.
+      In C the names of parameters are an array of addresses of strings, so you have to build one. The strings must live
+      as long as the plugin, which is why we keep them in a constant.
+    code: |
+      require 'rb_mujoco'
+
+      NAMES = [FFI::MemoryPointer.from_string('force')].freeze
+      ATTRIBUTES = FFI::MemoryPointer.new(:pointer, NAMES.size).write_array_of_pointer(NAMES)
+
+      wind = MuJoCo::MjpPlugin.new
+      MuJoCo.mjp_default_plugin(wind)
+      wind.name = 'ruby.wind'
+      wind.capabilityflags = MuJoCo::MJPLUGIN_PASSIVE
+      wind.nattribute = NAMES.size
+      wind.attributes = ATTRIBUTES
+      wind.nstate = ->(_model, _instance) { 0 }
+  - pl: |
+      `compute` działa w każdym kroku. `mj_get_plugin_config` czyta parametr z pliku XML jako tekst.
+      `mj_apply_ft` przelicza siłę przyłożoną w środku masy na siły w przegubach i dodaje je do `qfrc_passive`.
+    en: |
+      `compute` runs in every step. `mj_get_plugin_config` reads the parameter from the XML file as text.
+      `mj_apply_ft` converts a force applied at the centre of mass into joint forces and adds them to `qfrc_passive`.
+    code: |
+
+      wind.compute = lambda do |model, data, instance, _capability|
+        force = MuJoCo.mj_get_plugin_config(model, instance, 'force').to_f
+        model.nbody.times do |body|
+          next unless model.body_plugin[body] == instance
+
+          MuJoCo.mj_apply_ft(model, data, [force, 0, 0], [0, 0, 0], data.xipos.row(body), body, data.qfrc_passive)
+        end
+      end
+      MuJoCo.mjp_register_plugin(wind)
+  - pl: |
+      Plugin trzeba zarejestrować przed wczytaniem modelu. Podczas 0,6 s lotu wiatr nadaje lekkiej piłce przyspieszenie
+      0,4 N / 0,1 kg = 4 m/s².
+    en: |
+      The plugin has to be registered before the model is loaded. During 0.6 s of flight the wind gives the light ball an
+      acceleration of 0.4 N / 0.1 kg = 4 m/s².
+    code: |
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      300.times { MuJoCo.mj_step(model, data) }
+
+      %w[light heavy].each do |name|
+        body = MuJoCo.mj_name2id(model, MuJoCo::MJOBJ_BODY, name)
+        puts format('%s: blown %.2f m', name, data.xpos.row(body)[0])
+      end
+      puts format('theory: %.2f m', 4 * (0.6**2) / 2)
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  light: blown 0.72 m
+  heavy: blown 0.00 m
+  theory: 0.72 m
+exercise:
+  pl: |
+    Odwróć wiatr i zmniejsz go o połowę. Wystarczy zmiana w pliku XML.
+    Ostatni wiersz wyniku nadal dotyczy poprzedniej siły.
+  en: |
+    Reverse the wind and halve it. A change in the XML file is enough.
+    The last line of the output still refers to the previous force.
+  file: model.xml
+  from: value="0.4"
+  to: value="-0.2"
+  output: |
+    light: blown -0.36 m
+    heavy: blown 0.00 m
+    theory: 0.72 m

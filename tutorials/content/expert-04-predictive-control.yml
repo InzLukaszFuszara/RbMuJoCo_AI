@@ -1,0 +1,119 @@
+title:
+  pl: Sterowanie predykcyjne
+  en: Predictive control
+goal:
+  pl: Rozkołyszesz wahadło do pionu, choć silnik jest na to za słaby, wybierając najlepszą z wielu przyszłości.
+  en: You will swing a pendulum up, although the motor is too weak for it, by choosing the best of many futures.
+steps:
+  - pl: |
+      Ciężar wahadła wymaga momentu około 4,9 Nm, a silnik daje najwyżej 2 Nm. Nie podniesie więc pręta wprost.
+      Musi go najpierw rozhuśtać, czyli pozornie oddalić się od celu.
+    en: |
+      The weight of the pendulum needs a torque of about 4.9 Nm, and the motor gives at most 2 Nm. It cannot simply lift
+      the rod. It has to swing it first, which means moving away from the goal for a while.
+    file: model.xml
+    code: |
+      <mujoco>
+        <option timestep="0.01"/>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <body pos="0 0 1.2">
+            <joint name="pivot" type="hinge" axis="0 1 0" damping=".05"/>
+            <geom type="capsule" fromto="0 0 0 0 0 -1" size=".03" mass="1" rgba=".6 .2 .6 1" contype="0" conaffinity="0"/>
+          </body>
+        </worldbody>
+        <actuator>
+          <motor joint="pivot" ctrlrange="-2 2"/>
+        </actuator>
+      </mujoco>
+  - pl: |
+      Plan to 10 wartości momentu, z których każda trwa 10 kroków, czyli razem jedna sekunda w przyszłość.
+      Co 0,1 s losujemy 64 odmiany najlepszego dotąd planu i symulujemy je równolegle. Stałe ziarno `Random`
+      sprawia, że wynik jest powtarzalny.
+    en: |
+      A plan is 10 torque values, each lasting 10 steps, which makes one second into the future.
+      Every 0.1 s we draw 64 variations of the best plan so far and simulate them in parallel. A fixed seed of `Random`
+      makes the result repeatable.
+    code: |
+      require 'rb_mujoco'
+
+      PLANS = 64
+      KNOTS = 10
+      HOLD = 10
+      STEPS = KNOTS * HOLD
+      LIMIT = 2.0
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      batch = MuJoCo.mjb_make_batch(model, PLANS, nil, error, 1000) or abort error
+      random = Random.new(1)
+  - pl: |
+      Koszt mówi, jak daleko od celu jest stan. Cel to kąt π i brak ruchu. Cosinus daje 0 u góry i 2 na dole,
+      a mała kara za prędkość pomaga się tam zatrzymać.
+    en: |
+      The cost tells how far a state is from the goal. The goal is an angle of π and no motion. The cosine gives 0 at the
+      top and 2 at the bottom, and a small penalty on speed helps to stop there.
+    code: |
+
+      def cost(angle, speed) = 1 + Math.cos(angle) + (0.02 * speed**2)
+
+      # Total cost of every plan, simulated from the current state of data.
+      def evaluate(model, data, batch, plans)
+        size = MuJoCo.mjb_nstate(batch)
+        MuJoCo.mj_get_state(model, data, state = Array.new(size, 0.0), MuJoCo::MJSTATE_INTEGRATION)
+        MuJoCo.mjb_state(batch).write_array_of_double(state * PLANS)
+
+        controls = plans.flat_map { |plan| plan.flat_map { |torque| [torque] * HOLD } }
+        states = FFI::MemoryPointer.new(:double, PLANS * STEPS * 2)
+        record = MuJoCo::MjBatchRecord.new
+        record.spec = MuJoCo::MJSTATE_QPOS | MuJoCo::MJSTATE_QVEL
+        record.buf = states
+        MuJoCo.mjb_rollout(batch, nil, 0, STEPS, controls, MuJoCo::MJSTATE_CTRL, record, 1)
+        states.read_array_of_double(PLANS * STEPS * 2).each_slice(STEPS * 2)
+              .map { |path| path.each_slice(2).sum { |angle, speed| cost(angle, speed) } }
+      end
+  - pl: |
+      Pętla sterowania: wylosuj plany, wybierz najtańszy, wykonaj tylko jego pierwszy fragment i zaplanuj od nowa.
+      Pierwszy plan na liście to dotychczasowy najlepszy bez zmian, więc wynik losowania nigdy nie jest od niego gorszy.
+    en: |
+      The control loop: draw plans, choose the cheapest one, carry out only its first part and plan again.
+      The first plan on the list is the best one so far, unchanged, so the draw never gives anything worse.
+    code: |
+
+      best = [0.0] * KNOTS
+      60.times do |round|
+        noisy = Array.new(PLANS - 1) { best.map { |torque| (torque + random.rand(-2.0..2.0)).clamp(-LIMIT, LIMIT) } }
+        plans = [best, *noisy]
+        best = plans.zip(evaluate(model, data, batch, plans)).min_by(&:last).first
+
+        data.ctrl[0] = best.first
+        HOLD.times { MuJoCo.mj_step(model, data) }
+        best = [*best.drop(1), 0.0]
+        puts format('t = %.0f s  height of the tip: %5.2f', data.time, -Math.cos(data.qpos[0])) if (round % 10) == 9
+      end
+      puts "upright: #{Math.cos(data.qpos[0]) < -0.95}"
+
+      MuJoCo.mjb_delete_batch(batch)
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  t = 1 s  height of the tip: -0.76
+  t = 2 s  height of the tip: -0.97
+  t = 3 s  height of the tip: -0.91
+  t = 4 s  height of the tip: -0.34
+  t = 5 s  height of the tip:  0.93
+  t = 6 s  height of the tip:  1.00
+  upright: true
+exercise:
+  pl: Skróć horyzont planowania do 0,2 s. Sterownik nie zobaczy, że warto się rozhuśtać, i utknie.
+  en: Shorten the planning horizon to 0.2 s. The controller will not see that swinging pays off, and will get stuck.
+  from: KNOTS = 10
+  to: KNOTS = 2
+  output: |
+    t = 1 s  height of the tip: -1.00
+    t = 2 s  height of the tip: -1.00
+    t = 3 s  height of the tip: -1.00
+    t = 4 s  height of the tip: -1.00
+    t = 5 s  height of the tip: -1.00
+    t = 6 s  height of the tip: -1.00
+    upright: false

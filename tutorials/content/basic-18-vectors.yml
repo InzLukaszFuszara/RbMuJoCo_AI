@@ -1,0 +1,65 @@
+title:
+  pl: Wektory i macierze
+  en: Vectors and matrices
+goal:
+  pl: Policzysz odległość, kąt i obrót funkcjami matematycznymi MuJoCo.
+  en: You will compute a distance, an angle and a rotation with the maths functions of MuJoCo.
+steps:
+  - pl: |
+      Funkcje `mju_*` nie potrzebują modelu. Gdy wynikiem jest jedna liczba, funkcja po prostu ją zwraca.
+    en: |
+      The `mju_*` functions need no model. When the result is a single number, the function simply returns it.
+    code: |
+      require 'rb_mujoco'
+
+      a = [3.0, 4.0, 0.0]
+      b = [0.0, 2.0, 0.0]
+
+      puts "length of a: #{MuJoCo.mju_norm3(a)}"
+      puts "distance: #{MuJoCo.mju_dist3(a, b).round(3)}"
+      cosine = MuJoCo.mju_dot3(a, b) / (MuJoCo.mju_norm3(a) * MuJoCo.mju_norm3(b))
+      puts "angle: #{(Math.acos(cosine) * 180 / Math::PI).round(1)} degrees"
+  - pl: |
+      Gdy wynikiem jest wektor, C wpisuje go do tablicy podanej jako pierwszy argument.
+      Przygotuj ją wcześniej i nadaj jej właściwą długość.
+    en: |
+      When the result is a vector, C writes it into the array given as the first argument.
+      Prepare it beforehand with the right length.
+    code: |
+
+      normal = Array.new(3, 0.0)
+      MuJoCo.mju_cross(normal, a, b)
+      puts "perpendicular vector: #{normal}"
+  - pl: |
+      Macierze zapisuje się w jednej tablicy, wiersz po wierszu. Ta macierz obraca wektory o 90 stopni wokół osi Z.
+      Dwie ostatnie liczby w `mju_mul_mat_vec` to liczba wierszy i kolumn.
+    en: |
+      Matrices are stored in one array, row after row. This one rotates vectors by 90 degrees around the Z axis.
+      The last two numbers in `mju_mul_mat_vec` are the numbers of rows and columns.
+    code: |
+
+      rotation = [0, -1, 0,
+                  1, 0, 0,
+                  0, 0, 1]
+      rotated = Array.new(3, 0.0)
+      MuJoCo.mju_mul_mat_vec(rotated, rotation, a, 3, 3)
+      puts "rotated a: #{rotated.map { |value| value.round(3) }}"
+output: |
+  length of a: 5.0
+  distance: 3.606
+  angle: 36.9 degrees
+  perpendicular vector: [0.0, 0.0, 6.0]
+  rotated a: [-4.0, 3.0, 0.0]
+exercise:
+  pl: Skróć obrócony wektor do długości 1. Funkcja `mju_normalize3` zmienia podaną tablicę.
+  en: Shorten the rotated vector to a length of 1. The function `mju_normalize3` changes the array you give it.
+  from: "MuJoCo.mju_mul_mat_vec(rotated, rotation, a, 3, 3)"
+  to: |-
+    MuJoCo.mju_mul_mat_vec(rotated, rotation, a, 3, 3)
+    MuJoCo.mju_normalize3(rotated)
+  output: |
+    length of a: 5.0
+    distance: 3.606
+    angle: 36.9 degrees
+    perpendicular vector: [0.0, 0.0, 6.0]
+    rotated a: [-0.8, 0.6, 0.0]

@@ -1,0 +1,66 @@
+title:
+  pl: Instalacja i pierwsze uruchomienie
+  en: Installation and first run
+goal:
+  pl: Zainstalujesz biblioteki MuJoCo oraz gem i sprawdzisz, że Ruby je widzi.
+  en: You will install the MuJoCo libraries and the gem, and check that Ruby can see them.
+steps:
+  - pl: |
+      Zacznij od programów, których potrzebuje instalacja. Polecenia są dla Ubuntu 24.04.
+      Dla Ruby w wersji Windows przygotowano osobną instrukcję w pliku `BUILDING_WINE.md`.
+    en: |
+      Start with the programs that the installation needs. The commands are for Ubuntu 24.04.
+      For the Windows version of Ruby there is a separate guide in `BUILDING_WINE.md` (in Polish).
+    shell: |
+      sudo apt-get update
+      sudo apt-get install -y ruby ruby-dev build-essential python3-pip unzip
+  - pl: |
+      Pobierz biblioteki MuJoCo 4.2.0. Są w paczkach Pythona, które są zwykłymi archiwami ZIP.
+      Python służy tylko do pobrania plików.
+    en: |
+      Download the MuJoCo 4.2.0 libraries. They come in Python packages, which are ordinary ZIP archives.
+      Python is only used to download the files.
+    shell: |
+      export MUJOCO_HOME="$HOME/mujoco-4.2.0"
+      mkdir -p "$MUJOCO_HOME/wheels"
+      pip download mujoco-core==4.2.0 mujoco-studio==4.2.0 --no-deps --only-binary=:all: \
+        --platform manylinux_2_28_x86_64 --python-version 313 -d "$MUJOCO_HOME/wheels"
+      for wheel in "$MUJOCO_HOME"/wheels/*.whl; do unzip -qo "$wheel" -d "$MUJOCO_HOME"; done
+  - pl: |
+      Wskaż gemowi, gdzie leżą biblioteki. `MUJOCO_LIB` to symulacja, a `MUJOCO_FILAMENT_LIB` to rysowanie obrazu,
+      które przyda się w tutorialu o renderowaniu. Aby nie powtarzać tego w każdym terminalu,
+      dopisz te wiersze razem z `MUJOCO_HOME` do pliku `~/.profile`.
+    en: |
+      Tell the gem where the libraries are. `MUJOCO_LIB` is the simulation and `MUJOCO_FILAMENT_LIB` is the renderer,
+      which you will need in the tutorial on rendering. To avoid repeating this in every terminal,
+      add these lines, together with `MUJOCO_HOME`, to `~/.profile`.
+    shell: |
+      export MUJOCO_LIB="$MUJOCO_HOME/mujoco/libmujoco.so.4.2.0"
+      export MUJOCO_FILAMENT_LIB="$MUJOCO_HOME/mujoco/libmujoco_filament.so"
+  - pl: Przejdź do katalogu repozytorium RbMuJoCo_AI, zbuduj gem i zainstaluj go.
+    en: Go to the directory of the RbMuJoCo_AI repository, build the gem and install it.
+    shell: |
+      gem build rb_mujoco.gemspec -o rb_mujoco.gem
+      gem install --user-install rb_mujoco.gem
+  - pl: |
+      Utwórz pusty katalog na ćwiczenia, a w nim plik `main.rb`. Każda funkcja C jest metodą modułu `MuJoCo`:
+      `mj_versionString` z C to w Ruby `mj_version_string`.
+    en: |
+      Create an empty directory for the exercises and a file `main.rb` in it. Every C function is a method of the
+      `MuJoCo` module: `mj_versionString` in C is `mj_version_string` in Ruby.
+    code: |
+      require 'rb_mujoco'
+
+      puts "MuJoCo #{MuJoCo.mj_version_string}"
+output: |
+  MuJoCo 4.2.0
+exercise:
+  pl: |
+    Funkcja `mj_version` zwraca wersję jako liczbę, którą łatwo porównać w programie. Wypisz ją zamiast tekstu.
+  en: |
+    The function `mj_version` returns the version as a number, which is easy to compare in a program.
+    Print it instead of the text.
+  from: MuJoCo.mj_version_string
+  to: MuJoCo.mj_version
+  output: |
+    MuJoCo 4002000

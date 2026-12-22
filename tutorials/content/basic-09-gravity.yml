@@ -1,0 +1,70 @@
+title:
+  pl: Grawitacja na innych planetach
+  en: Gravity on other planets
+goal:
+  pl: Zmienisz grawitację i zmierzysz czas spadku na Ziemi, Księżycu i Marsie.
+  en: You will change gravity and measure the time of a fall on Earth, the Moon and Mars.
+steps:
+  - pl: Kula o promieniu 0,1 m zaczyna na wysokości 1,1 m, więc do podłogi ma dokładnie metr.
+    en: The ball has a radius of 0.1 m and starts at 1.1 m, so it is exactly one metre above the floor.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 0 3"/>
+          <geom type="plane" size="2 2 .1" rgba=".8 .7 .6 1"/>
+          <body pos="0 0 1.1">
+            <freejoint/>
+            <geom size=".1" rgba=".9 .5 .1 1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Ustawienia fizyki są w `model.opt`. Grawitacja to wektor, a jego trzecia liczba działa w pionie.
+      Jest ujemna, bo oś Z jest skierowana w górę.
+    en: |
+      The physics settings are in `model.opt`. Gravity is a vector whose third number acts vertically.
+      It is negative because the Z axis points up.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+
+      planets = { 'Earth' => 9.81, 'Mars' => 3.71, 'Moon' => 1.62 }
+  - pl: |
+      `data.ncon` to liczba punktów styku. Dopóki jest równa zero, kula leci.
+    en: |
+      `data.ncon` is the number of contact points. As long as it is zero, the ball is in the air.
+    code: |
+
+      planets.each do |planet, gravity|
+        model.opt.gravity[2] = -gravity
+        MuJoCo.mj_reset_data(model, data)
+        MuJoCo.mj_step(model, data) while data.ncon.zero?
+        puts format('%-6s %.2f s', planet, data.time)
+      end
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  Earth  0.45 s
+  Mars   0.74 s
+  Moon   1.11 s
+after:
+  pl: |
+    Wzór *t = √(2h/g)* daje dla tych planet 0,45 s, 0,73 s i 1,11 s.
+    Symulacja zatrzymuje się na pełnym kroku czasu, więc ostatnia cyfra może się różnić.
+  en: |
+    The formula *t = √(2h/g)* gives 0.45 s, 0.73 s and 1.11 s for these planets.
+    The simulation stops on a whole time step, so the last digit may differ.
+exercise:
+  pl: Dodaj Jowisza, na którym przyspieszenie wynosi 24,79 m/s².
+  en: Add Jupiter, where the acceleration is 24.79 m/s².
+  from: "'Moon' => 1.62 }"
+  to: "'Moon' => 1.62, 'Jupiter' => 24.79 }"
+  output: |
+    Earth  0.45 s
+    Mars   0.74 s
+    Moon   1.11 s
+    Jupiter 0.29 s

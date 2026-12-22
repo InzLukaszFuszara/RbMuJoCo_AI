@@ -1,0 +1,71 @@
+title:
+  pl: Serwomechanizm
+  en: Position servo
+goal:
+  pl: Ustawisz ramię pod zadanym kątem i poznasz przyczynę niewielkiego błędu.
+  en: You will move an arm to a given angle and learn where the small error comes from.
+steps:
+  - pl: |
+      Napęd `position` działa jak serwo: jego sygnałem jest docelowy kąt. `kp` to sztywność, czyli siła reakcji na błąd,
+      a `dampratio="1"` dobiera tłumienie tak, aby ramię nie oscylowało.
+    en: |
+      The `position` actuator works like a servo: its signal is the target angle. `kp` is the stiffness, which is how
+      strongly it reacts to an error, and `dampratio="1"` picks the damping so that the arm does not oscillate.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <body pos="0 0 1">
+            <joint name="shoulder" type="hinge" axis="0 -1 0"/>
+            <geom type="capsule" fromto="0 0 0 .5 0 0" size=".03" mass="1" rgba=".2 .5 .8 1"/>
+          </body>
+        </worldbody>
+        <actuator>
+          <position name="servo" joint="shoulder" kp="100" dampratio="1"/>
+        </actuator>
+      </mujoco>
+  - pl: Podaj cel 0,5 radiana i obserwuj, jak ramię do niego dochodzi.
+    en: Set a target of 0.5 radians and watch the arm approach it.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+
+      data.ctrl[0] = 0.5
+      5.times do
+        50.times { MuJoCo.mj_step(model, data) }
+        puts format('t = %.1f s  angle = %.3f rad', data.time, data.qpos[0])
+      end
+  - pl: |
+      Ramię zatrzymuje się trochę poniżej celu. Serwo wytwarza moment tylko wtedy, gdy widzi błąd,
+      a potrzebuje go, żeby utrzymać ciężar ramienia.
+    en: |
+      The arm stops slightly below the target. The servo produces torque only when it sees an error,
+      and it needs torque to hold the weight of the arm.
+    code: |
+      puts format('error = %.3f rad, holding torque = %.2f Nm', 0.5 - data.qpos[0], data.actuator_force[0])
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  t = 0.1 s  angle = 0.407 rad
+  t = 0.2 s  angle = 0.473 rad
+  t = 0.3 s  angle = 0.478 rad
+  t = 0.4 s  angle = 0.478 rad
+  t = 0.5 s  angle = 0.478 rad
+  error = 0.022 rad, holding torque = 2.18 Nm
+exercise:
+  pl: Zwiększ sztywność dziesięć razy. Błąd zmaleje mniej więcej tyle samo razy.
+  en: Make the servo ten times stiffer. The error will shrink by about the same factor.
+  file: model.xml
+  from: kp="100"
+  to: kp="1000"
+  output: |
+    t = 0.1 s  angle = 0.497 rad
+    t = 0.2 s  angle = 0.498 rad
+    t = 0.3 s  angle = 0.498 rad
+    t = 0.4 s  angle = 0.498 rad
+    t = 0.5 s  angle = 0.498 rad
+    error = 0.002 rad, holding torque = 2.15 Nm

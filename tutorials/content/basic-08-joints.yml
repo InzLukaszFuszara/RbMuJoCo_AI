@@ -1,0 +1,77 @@
+title:
+  pl: Rodzaje przegubów
+  en: Types of joints
+goal:
+  pl: Poznasz cztery przeguby MuJoCo i znajdziesz ich miejsce w tablicach stanu.
+  en: You will meet the four joints of MuJoCo and find their place in the state arrays.
+steps:
+  - pl: |
+      `slide` przesuwa ciało wzdłuż osi, `hinge` obraca je wokół osi, `ball` pozwala na dowolny obrót,
+      a `free` na dowolny ruch.
+    en: |
+      `slide` moves a body along an axis, `hinge` turns it around an axis, `ball` allows any rotation,
+      and `free` allows any motion.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <body pos="-.9 0 1">
+            <joint name="slide" type="slide" axis="0 0 1"/>
+            <geom type="box" size=".1 .1 .1" rgba=".8 .2 .2 1"/>
+          </body>
+          <body pos="-.3 0 1">
+            <joint name="hinge" type="hinge" axis="0 1 0"/>
+            <geom type="capsule" fromto="0 0 0 0 0 -.4" size=".04" rgba=".2 .7 .2 1"/>
+          </body>
+          <body pos=".3 0 1">
+            <joint name="ball" type="ball"/>
+            <geom type="capsule" fromto="0 0 0 0 0 -.4" size=".04" rgba=".2 .2 .8 1"/>
+          </body>
+          <body pos=".9 0 1">
+            <joint name="free" type="free"/>
+            <geom type="ellipsoid" size=".1 .15 .2" rgba=".8 .6 .1 1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      Przeguby zajmują różną liczbę miejsc. Obrót w przestrzeni zapisuje się kwaternionem, czyli czterema liczbami,
+      ale prędkość obrotu ma tylko trzy. Dlatego `nq`, czyli długość `qpos`, bywa większe od `nv`, czyli długości `qvel`.
+    en: |
+      Joints take up different amounts of space. A rotation in space is stored as a quaternion, which is four numbers,
+      but its velocity has only three. This is why `nq`, the length of `qpos`, can be larger than `nv`, the length of `qvel`.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      puts "nq = #{model.nq}, nv = #{model.nv}"
+  - pl: |
+      `jnt_qposadr` mówi, od którego miejsca w `qpos` zaczyna się przegub, a `jnt_dofadr` podaje to samo dla `qvel`.
+    en: |
+      `jnt_qposadr` tells where a joint starts in `qpos`, and `jnt_dofadr` tells the same for `qvel`.
+    code: |
+
+      model.njnt.times do |id|
+        name = MuJoCo.mj_id2name(model, MuJoCo::MJOBJ_JOINT, id)
+        puts format('%-5s qpos from %d, qvel from %d', name, model.jnt_qposadr[id], model.jnt_dofadr[id])
+      end
+
+      MuJoCo.mj_delete_model(model)
+output: |
+  nq = 13, nv = 11
+  slide qpos from 0, qvel from 0
+  hinge qpos from 1, qvel from 1
+  ball  qpos from 2, qvel from 2
+  free  qpos from 6, qvel from 5
+exercise:
+  pl: Zamień przegub kulowy na zawias i sprawdź, jak przesunął się początek przegubu `free`.
+  en: Turn the ball joint into a hinge and see how the start of the `free` joint moves.
+  file: model.xml
+  from: <joint name="ball" type="ball"/>
+  to: <joint name="ball" type="hinge"/>
+  output: |
+    nq = 10, nv = 9
+    slide qpos from 0, qvel from 0
+    hinge qpos from 1, qvel from 1
+    ball  qpos from 2, qvel from 2
+    free  qpos from 3, qvel from 3

@@ -10,6 +10,7 @@ AllCops:
     - lib/rb_mujoco/generated/**/*
     - pkg/**/*
     - tmp/**/*
+    - tutorials/site/node_modules/**/*
     - vendor/**/*
 
 Metrics/BlockLength:

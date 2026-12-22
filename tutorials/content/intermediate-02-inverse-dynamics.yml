@@ -1,0 +1,77 @@
+title:
+  pl: Dynamika odwrotna
+  en: Inverse dynamics
+goal:
+  pl: Obliczysz momenty silników, które utrzymają ramię nieruchomo wbrew grawitacji.
+  en: You will compute the motor torques that hold an arm still against gravity.
+steps:
+  - pl: Ramię ma dwa przeguby, a każdy z nich napędza silnik.
+    en: The arm has two joints, and a motor drives each of them.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 -2 3"/>
+          <body name="upper" pos="0 0 1">
+            <joint name="shoulder" axis="0 -1 0"/>
+            <geom type="capsule" fromto="0 0 0 .5 0 0" size=".04" mass="2" rgba=".3 .5 .8 1"/>
+            <body name="lower" pos=".5 0 0">
+              <joint name="elbow" axis="0 -1 0"/>
+              <geom type="capsule" fromto="0 0 0 .4 0 0" size=".03" mass="1" rgba=".8 .5 .3 1"/>
+            </body>
+          </body>
+        </worldbody>
+        <actuator>
+          <motor joint="shoulder"/>
+          <motor joint="elbow"/>
+        </actuator>
+      </mujoco>
+  - pl: |
+      Zwykła symulacja pyta: jaki ruch powstanie pod wpływem sił? Dynamika odwrotna pyta: jakie siły dadzą taki ruch?
+      Podajemy pozycję oraz prędkość i przyspieszenie równe zero, a `mj_inverse` wpisuje potrzebne momenty
+      do `data.qfrc_inverse`.
+    en: |
+      An ordinary simulation asks: what motion will these forces cause? Inverse dynamics asks: what forces will cause
+      this motion? We give the position, with speed and acceleration equal to zero, and `mj_inverse` writes the torques
+      needed into `data.qfrc_inverse`.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+
+      data.qpos.replace([0.5, -0.8])
+      data.qacc.replace([0, 0])
+      MuJoCo.mj_inverse(model, data)
+      torques = data.qfrc_inverse.to_a
+      puts format('shoulder %.2f Nm, elbow %.2f Nm', *torques)
+  - pl: Sprawdź wynik w zwykłej symulacji. Z tymi momentami ramię powinno stać, a bez nich opaść.
+    en: Check the result in an ordinary simulation. With these torques the arm should stay, and without them it should fall.
+    code: |
+
+      { 'with torques' => torques, 'without' => [0, 0] }.each do |label, control|
+        MuJoCo.mj_reset_data(model, data)
+        data.qpos.replace([0.5, -0.8])
+        data.ctrl.replace(control)
+        100.times { MuJoCo.mj_step(model, data) }
+        puts format('%-13s shoulder %.3f rad, elbow %.3f rad', label, *data.qpos)
+      end
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |
+  shoulder 10.48 Nm, elbow 1.87 Nm
+  with torques  shoulder 0.500 rad, elbow -0.800 rad
+  without       shoulder 0.092 rad, elbow -0.473 rad
+after:
+  pl: To najprostsza kompensacja grawitacji. Taki moment dodaje się do sygnału regulatora, żeby serwo nie miało błędu.
+  en: This is the simplest gravity compensation. Such a torque is added to a controller signal to remove the servo error.
+exercise:
+  pl: Oblicz momenty, które nadadzą obu przegubom przyspieszenie 1 rad/s². Ramię ruszy wtedy powoli w górę.
+  en: Compute the torques that give both joints an acceleration of 1 rad/s². The arm will then slowly move up.
+  from: data.qacc.replace([0, 0])
+  to: data.qacc.replace([1, 1])
+  output: |
+    shoulder 11.23 Nm, elbow 2.06 Nm
+    with torques  shoulder 0.521 rad, elbow -0.783 rad
+    without       shoulder 0.092 rad, elbow -0.473 rad

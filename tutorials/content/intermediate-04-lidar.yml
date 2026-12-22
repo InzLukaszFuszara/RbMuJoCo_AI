@@ -1,0 +1,108 @@
+title:
+  pl: Lidar, czyli pomiar promieniami
+  en: Lidar, or measuring with rays
+goal:
+  pl: Zmierzysz odległości od robota do ścian w ośmiu kierunkach i narysujesz mapę w terminalu.
+  en: You will measure distances from a robot to the walls in eight directions and draw a map in the terminal.
+steps:
+  - pl: Robot stoi w pokoju 4 × 3 m. Na prawo od niego jest słupek.
+    en: The robot stands in a room of 4 × 3 m. There is a pillar to its right.
+    file: model.xml
+    code: |
+      <mujoco>
+        <worldbody>
+          <light pos="0 0 5"/>
+          <geom name="floor" type="plane" size="2.1 1.6 .1" rgba=".8 .8 .8 1"/>
+          <geom name="east" type="box" pos="2.05 0 .25" size=".05 1.6 .25"/>
+          <geom name="west" type="box" pos="-2.05 0 .25" size=".05 1.6 .25"/>
+          <geom name="north" type="box" pos="0 1.55 .25" size="2 .05 .25"/>
+          <geom name="south" type="box" pos="0 -1.55 .25" size="2 .05 .25"/>
+          <geom name="pillar" type="cylinder" pos="1 0 .25" size=".2 .25" rgba=".8 .5 .2 1"/>
+          <body name="robot" pos="-.4 0 .15">
+            <freejoint/>
+            <geom name="robot" type="cylinder" size=".15 .1" rgba=".2 .4 .8 1"/>
+          </body>
+        </worldbody>
+      </mujoco>
+  - pl: |
+      `mj_ray` wysyła promień z punktu w podanym kierunku i zwraca odległość do pierwszej geometrii, albo -1.
+      Numer trafionej geometrii wpisuje do tablicy. Argument z numerem ciała `robot` sprawia, że robot nie widzi sam siebie.
+    en: |
+      `mj_ray` sends a ray from a point in a given direction and returns the distance to the first geom, or -1.
+      It writes the number of the geom it hit into an array. The argument with the number of the body `robot`
+      keeps the robot from seeing itself.
+    code: |
+      require 'rb_mujoco'
+
+      model = MuJoCo.mj_load_xml('model.xml', nil, error = +'', 1000) or abort error
+      data = MuJoCo.mj_make_data(model)
+      MuJoCo.mj_forward(model, data)
+      robot = MuJoCo.mj_name2id(model, MuJoCo::MJOBJ_BODY, 'robot')
+
+      hits = Array.new(8) do |index|
+        angle = index * Math::PI / 4
+        direction = [Math.cos(angle), Math.sin(angle), 0]
+        distance = MuJoCo.mj_ray(model, data, data.xpos.row(robot), direction, nil, true, robot, geom = [-1], nil)
+        puts format('%3d degrees: %.2f m  %s', index * 45, distance,
+                    MuJoCo.mj_id2name(model, MuJoCo::MJOBJ_GEOM, geom[0]))
+        direction.map { |value| value * distance }
+      end
+  - pl: |
+      Zamień trafienia na punkty mapy. Jeden znak to 0,2 m w poziomie i 0,4 m w pionie, bo litery w terminalu są wyższe
+      niż szersze. `R` to robot, a `#` to trafienie.
+    en: |
+      Turn the hits into points on a map. One character is 0.2 m across and 0.4 m down, because letters in a terminal are
+      taller than they are wide. `R` is the robot and `#` is a hit.
+    code: |
+
+      map = Array.new(9) { '.' * 21 }
+      x, y = data.xpos.row(robot).first(2)
+      [*hits, [0, 0]].each_with_index do |(east, north), index|
+        map[4 - ((y + north) / 0.4).round][10 + ((x + east) / 0.2).round] = index == 8 ? 'R' : '#'
+      end
+      puts map
+
+      MuJoCo.mj_delete_data(data)
+      MuJoCo.mj_delete_model(model)
+output: |2
+    0 degrees: 1.20 m  pillar
+   45 degrees: 2.12 m  north
+   90 degrees: 1.50 m  north
+  135 degrees: 2.12 m  north
+  180 degrees: 1.60 m  west
+  225 degrees: 2.12 m  south
+  270 degrees: 1.50 m  south
+  315 degrees: 2.12 m  south
+  .#......#.......#....
+  .....................
+  .....................
+  .....................
+  #.......R.....#......
+  .....................
+  .....................
+  .....................
+  #.......#......#.....
+exercise:
+  pl: Przesuń robota o pół metra na północ, żeby promień minął słupek.
+  en: Move the robot half a metre north, so that the ray misses the pillar.
+  file: model.xml
+  from: pos="-.4 0 .15"
+  to: pos="-.4 .5 .15"
+  output: |2
+      0 degrees: 2.40 m  east
+     45 degrees: 1.41 m  north
+     90 degrees: 1.00 m  north
+    135 degrees: 1.41 m  north
+    180 degrees: 1.60 m  west
+    225 degrees: 2.26 m  west
+    270 degrees: 2.00 m  south
+    315 degrees: 2.83 m  south
+    ...#....#....#.......
+    .....................
+    .....................
+    #.......R...........#
+    .....................
+    .....................
+    .....................
+    #....................
+    ........#.........#..
