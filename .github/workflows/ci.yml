@@ -203,6 +203,7 @@ jobs:
       - name: Start Wine
         run: |
           # Keeps Wine running between the programs, so that each of them starts faster.
+          mkdir "$WINEPREFIX"
           wineserver -p
           wineboot --init
           wine/ruby -v
