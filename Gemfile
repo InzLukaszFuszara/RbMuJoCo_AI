@@ -19,6 +19,8 @@ gem 'cuprite', '>= 0.19', group: :tutorials
 # The viewer for Ruby on Rails and its example application.
 gem 'puma', '>= 6.0', group: :rails
 gem 'railties', '>= 7.0', group: :rails
+# Windows has no list of time zones, which Rails needs.
+gem 'tzinfo-data', group: :rails, platforms: %i[windows jruby]
 
 # The example viewer.
 gem 'gtk4', '~> 4.4', group: :viewer
