@@ -1,0 +1,16 @@
+{
+  "name": "rb-mujoco-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/viewer.js --bundle --minify --format=esm --target=es2022 --external:./mujoco.js --legal-comments=eof --outfile=../lib/rb_mujoco/rails/public/viewer.js",
+    "postbuild": "cp node_modules/@mujoco/mujoco/mujoco.js node_modules/@mujoco/mujoco/mujoco.wasm ../lib/rb_mujoco/rails/public/ && chmod 644 ../lib/rb_mujoco/rails/public/*"
+  },
+  "dependencies": {
+    "@mujoco/mujoco": "4.2.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

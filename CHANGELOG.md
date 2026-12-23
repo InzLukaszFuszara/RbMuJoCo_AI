@@ -1,5 +1,11 @@
 # Zmiany
 
+## 1.1.0
+
+- Opcjonalna wizualizacja w Ruby on Rails. `bin/rails generate rb_mujoco:install` dodaje helper `mujoco_viewer`,
+  który uruchamia model w przeglądarce użytkownika przez WebAssembly. Opis: [RAILS.md](RAILS.md).
+- Bez Rails gem działa tak samo jak w wersji 1.0.0 i nie ma nowych zależności.
+
 ## 1.0.0
 
 Pierwsze wydanie. Gem udostępnia 100% funkcji MuJoCo 4.2.0 C API i niczego do nich nie dodaje.

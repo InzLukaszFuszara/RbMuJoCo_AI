@@ -9,9 +9,12 @@ Gem::Specification.new do |spec|
   spec.summary = 'Ruby bindings for the C API of the MuJoCo physics engine'
   spec.description = <<~TEXT
     All 672 functions of the MuJoCo 4.2.0 C API, with its structs, constants and callbacks, called through FFI under
-    their C names. The gem adds no features of its own.
+    their C names. The bindings add no features of their own.
 
     Install it with "gem install rb_mujoco" and add the MuJoCo 4.2.0 libraries, which are not part of the gem.
+
+    Optional viewer for Ruby on Rails: "bin/rails generate rb_mujoco:install" adds the helper mujoco_viewer, which
+    runs a model in the browser with the official WebAssembly build of MuJoCo and draws it with Three.js.
 
     Tutorials in English and Polish, from the first steps to expert level: https://inzlukaszfuszara.github.io/RbMuJoCo_AI/
 
@@ -27,9 +30,9 @@ Gem::Specification.new do |spec|
     'source_code_uri' => "#{spec.homepage}/tree/main",
     'rubygems_mfa_required' => 'true'
   }
-  # Code, documentation and the descriptions taken from the MuJoCo headers.
-  spec.licenses = %w[GPL-3.0-only CC-BY-SA-4.0 Apache-2.0]
+  # Code, documentation, MuJoCo for the browser with the descriptions from its headers, and Three.js.
+  spec.licenses = %w[GPL-3.0-only CC-BY-SA-4.0 Apache-2.0 MIT]
   spec.required_ruby_version = '>= 3.1'
-  spec.files = Dir['lib/**/*.rb', 'examples/**/*', '*.md', 'LICENSE*', 'LICENSES/*'].select { |path| File.file?(path) }
+  spec.files = Dir['lib/**/*', 'examples/**/*', '*.md', 'LICENSE*', 'LICENSES/*'].select { |path| File.file?(path) }
   spec.add_dependency 'ffi', '~> 1.17'
 end

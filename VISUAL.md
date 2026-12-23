@@ -13,7 +13,8 @@ Zasady testowania wizualnego interfejsu GUI.
 Potrzebne programy: `Xvfb`, `openbox`, `xdotool`, ImageMagick, GTK 4 i sterownik Vulkan (wystarczy programowy lavapipe).
 
 Strona z tutorialami ma własny scenariusz `features/wizualny.feature`. Zrzuty po każdym kroku i raport są
-w `features/screens/`. Kategorie i zasady są takie same.
+w `features/screens/`. Widok dla Rails ma scenariusz `features/rails_wizualny.feature` i katalog
+`features/screens/rails/`. Kategorie i zasady są takie same.
 
 ## Kategorie
 

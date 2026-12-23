@@ -1,0 +1,19 @@
+<mujoco model="pendulum">
+  <visual>
+    <headlight ambient=".3 .3 .3"/>
+  </visual>
+  <worldbody>
+    <light pos="0 -2 4" dir="0 .4 -1"/>
+    <geom name="floor" type="plane" size="2 2 .1" rgba=".55 .6 .65 1"/>
+    <geom name="post" type="cylinder" fromto="0 0 0 0 0 1.5" size=".04" rgba=".3 .3 .35 1"/>
+    <body name="pendulum" pos="0 -.12 1.4">
+      <joint name="swing" axis="0 1 0" damping=".02"/>
+      <geom type="capsule" fromto="0 0 0 .7 0 0" size=".03" rgba=".9 .6 .1 1"/>
+      <geom type="sphere" pos=".7 0 0" size=".12" rgba=".8 .15 .15 1"/>
+    </body>
+    <body name="box" pos=".9 .5 1">
+      <freejoint/>
+      <geom type="box" size=".15 .15 .15" rgba=".15 .4 .8 1"/>
+    </body>
+  </worldbody>
+</mujoco>

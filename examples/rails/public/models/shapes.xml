@@ -1,0 +1,22 @@
+<mujoco model="shapes">
+  <compiler meshdir="meshes"/>
+  <include file="materials.xml"/>
+  <worldbody>
+    <light pos="0 -3 4" dir="0 .6 -1" type="directional"/>
+    <geom type="plane" size="0 0 .1" material="grid"/>
+    <geom type="hfield" hfield="hill" pos="0 1.6 .01" rgba=".35 .6 .3 1"/>
+    <body pos="-1 0 .5"><freejoint/><geom type="ellipsoid" size=".25 .15 .12" rgba=".9 .5 .1 1"/></body>
+    <body pos="-.4 0 .6"><freejoint/><geom type="box" size=".18 .18 .18" material="faces"/></body>
+    <body pos=".25 0 .5"><freejoint/><geom type="mesh" mesh="roof" rgba=".8 .2 .2 1"/></body>
+    <body pos=".9 0 .5"><freejoint/><geom type="cylinder" size=".12 .2" rgba=".2 .4 .9 .5"/></body>
+    <body pos="0 -.7 1">
+      <joint type="hinge" axis="0 1 0"/>
+      <geom type="capsule" fromto="0 0 0 .5 0 0" size=".04"/>
+      <site name="tip" pos=".5 0 0"/>
+    </body>
+    <site name="anchor" pos=".9 -.7 1.4"/>
+  </worldbody>
+  <tendon>
+    <spatial width=".01" rgba=".9 .9 .2 1" stiffness="5"><site site="tip"/><site site="anchor"/></spatial>
+  </tendon>
+</mujoco>
