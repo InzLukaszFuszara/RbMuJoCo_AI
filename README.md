@@ -60,6 +60,20 @@ Callback jest zwykłym blokiem:
 MuJoCo.mjcb_control = ->(model, data) { data.ctrl[0] = -data.qvel[0] }
 ```
 
+## Ruby on Rails
+
+Gem ma opcjonalną wizualizację modeli dla Rails, którą włącza się w projekcie jednym poleceniem:
+
+```sh
+bin/rails generate rb_mujoco:install
+```
+
+```erb
+<%= mujoco_viewer '/models/arm.xml' %>
+```
+
+Symulacja działa w przeglądarce użytkownika, więc serwer nie potrzebuje bibliotek MuJoCo. Opis: [RAILS.md](RAILS.md).
+
 ## Tutoriale
 
 Strona <https://inzlukaszfuszara.github.io/RbMuJoCo_AI/> zawiera 35 tutoriali po polsku i po angielsku:
@@ -83,6 +97,7 @@ rake rubocop   # styl kodu
 rake rdoc      # dokumentacja w katalogu doc/
 rake coverage  # funkcje C bez testu
 rake visual    # zrzuty ekranu przeglądarki
+rake web:build # widok dla Rails z katalogu web/ (Node.js 22)
 rake tutorials:build        # obrazy i strona z tutorialami (Node.js 22, ImageMagick)
 rake tutorials:test         # wykonanie wszystkich tutoriali przez Cucumber (Chrome lub Chromium)
 rake tutorials:install_test # instalacja od zera według pierwszego tutorialu
@@ -97,8 +112,11 @@ a zmiany w wersjach [CHANGELOG.md](CHANGELOG.md).
 
 | Część | Licencja |
 |---|---|
-| Kod: `lib/`, `tools/`, `test/`, `examples/`, `features/`, `tutorials/` i pliki konfiguracyjne | [GPL-3.0](LICENSE) |
+| Kod: `lib/`, `tools/`, `test/`, `examples/`, `features/`, `tutorials/`, `web/` i pliki konfiguracyjne | [GPL-3.0](LICENSE) |
 | Dokumentacja: pliki `*.md`, zrzuty ekranu oraz teksty i obrazy tutoriali | [CC BY-SA 4.0](LICENSE-DOCS) |
 | Opisy funkcji i pól w `lib/rb_mujoco/generated/`, przejęte z nagłówków MuJoCo | [Apache-2.0](LICENSES/Apache-2.0.txt), Copyright DeepMind Technologies Limited |
 
-MuJoCo jest osobną biblioteką na licencji Apache-2.0 i nie jest częścią gemu.
+| `mujoco.js` i `mujoco.wasm` w `lib/rb_mujoco/rails/public/`, bez zmian z pakietu [@mujoco/mujoco](https://www.npmjs.com/package/@mujoco/mujoco) | [Apache-2.0](LICENSES/Apache-2.0.txt), Copyright DeepMind Technologies Limited |
+| [Three.js](https://threejs.org) wewnątrz `lib/rb_mujoco/rails/public/viewer.js` | [MIT](LICENSES/MIT-three.txt), Copyright Three.js Authors |
+
+Biblioteki MuJoCo dla systemu operacyjnego (licencja Apache-2.0) nie są częścią gemu.

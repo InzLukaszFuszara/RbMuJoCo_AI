@@ -75,4 +75,12 @@ namespace :tutorials do
   task(:install_test) { sh 'cucumber -P --publish-quiet features/instalacja.feature' }
 end
 
+namespace :web do
+  desc 'Build the viewer for Ruby on Rails in lib/rb_mujoco/rails/public (Node.js 22)'
+  task :build do
+    sh 'npm ci', chdir: 'web' unless Dir.exist?('web/node_modules')
+    sh 'npm run build', chdir: 'web'
+  end
+end
+
 task default: %i[rubocop test]

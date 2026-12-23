@@ -16,5 +16,9 @@ gem 'capybara', '~> 3.40', group: :tutorials
 gem 'cucumber', '>= 10.2', group: :tutorials
 gem 'cuprite', '>= 0.19', group: :tutorials
 
+# The viewer for Ruby on Rails and its example application.
+gem 'puma', '>= 6.0', group: :rails
+gem 'railties', '>= 7.0', group: :rails
+
 # The example viewer.
 gem 'gtk4', '~> 4.4', group: :viewer

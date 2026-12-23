@@ -12,7 +12,9 @@ require_relative 'workshop'
 Capybara.register_driver(:chrome) do |app|
   path = ENV.fetch('BROWSER_PATH', nil)
   Capybara::Cuprite::Driver.new(app, browser_path: path, headless: true, window_size: [1280, 900],
-                                     process_timeout: 30, browser_options: { 'no-sandbox' => nil })
+                                     process_timeout: 30, timeout: 30,
+                                     # The second option lets Chrome draw 3D scenes without a graphics card.
+                                     browser_options: { 'no-sandbox' => nil, 'enable-unsafe-swiftshader' => nil })
 end
 Capybara.default_driver = :chrome
 Capybara.run_server = false
@@ -43,7 +45,9 @@ SCREENS = File.expand_path('../screens', __dir__)
 
 Before('@wizualny') do |scenario|
   @steps = scenario.test_steps.map(&:text).grep_v(/hook/i)
-  FileUtils.rm_f(Dir["#{SCREENS}/*.png"])
+  @screens = scenario.location.file.include?('rails') ? "#{SCREENS}/rails" : SCREENS
+  FileUtils.mkdir_p(@screens)
+  FileUtils.rm_f(Dir["#{@screens}/*.png"])
 end
 
 AfterStep('@wizualny') do
@@ -53,5 +57,5 @@ AfterStep('@wizualny') do
   # Only the visible part of the page, also after scrolling.
   image = page.driver.browser.page.command('Page.captureScreenshot', format: 'png')['data']
   file = format('%<step>02d_%<name>s.png', step: @step, name: name.delete_suffix('_'))
-  File.binwrite(File.join(SCREENS, file), image.unpack1('m'))
+  File.binwrite(File.join(@screens, file), image.unpack1('m'))
 end

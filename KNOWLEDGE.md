@@ -8,6 +8,8 @@ Zasady projektu `rb_mujoco`. Obowiązują ludzi i AI.
 - Wersja 1.0 obejmuje 100% funkcji. Listę funkcji, wersje, milestones i tabelę nazw zawiera [ROADMAP.md](ROADMAP.md).
 - Gem jest zgodny z MuJoCo 4.2.0 w podwójnej precyzji. Inna wersja MuJoCo wymaga ponownego `rake generate`.
 - Wygoda, której nie ma w C (na przykład przeglądarka modeli), trafia do `examples/`, nie do `lib/`.
+- Wyjątkiem jest opcjonalny widok dla Ruby on Rails, który na prośbę właściciela jest częścią gemu.
+  `require 'rb_mujoco'` go nie ładuje, a Rails nie jest zależnością gemu.
 
 ## Budowa
 
@@ -19,6 +21,9 @@ Zasady projektu `rb_mujoco`. Obowiązują ludzi i AI.
 | `lib/rb_mujoco/native.rb` | Wywołanie funkcji C, zmienne globalne, wyniki |
 | `lib/rb_mujoco/arguments.rb`, `callback.rb` | Zamiana argumentów i bloków Ruby na C |
 | `lib/rb_mujoco/struct.rb`, `array_view.rb` | Pola struktur i tablice w pamięci C |
+| `lib/rb_mujoco/rails.rb`, `lib/rb_mujoco/rails/`, `lib/generators/` | Opcjonalny widok dla Rails: helper, pliki dla przeglądarki, generator |
+| `web/` | Źródła widoku w JavaScript |
+| `examples/rails/` | Aplikacja Rails w jednym katalogu, używana też przez testy |
 | `examples/viewer.rb` | Przykład w GTK 4, który rysuje przez Vulkan |
 
 `rake generate` po zapisaniu plików sprawdza kompilatorem C rozmiar i położenie każdego pola struktur.
@@ -107,6 +112,16 @@ i po zmianach na `main`.
 - Okna i kontrolki powstają w GTK 4.
 - Obraz 3D rysuje Filament (`mjrf_*`) przez Vulkan. Klasyczny renderer `mjr_*` wymaga OpenGL i jest objęty bindingami,
   ale przykłady z niego nie korzystają.
+
+## Widok dla Ruby on Rails
+
+- Opis dla użytkownika jest w [RAILS.md](RAILS.md).
+- Po zmianie w `web/` trzeba wykonać `rake web:build`. Zbudowane pliki w `lib/rb_mujoco/rails/public/` są w repozytorium,
+  bo trafiają do gemu. `mujoco.js` i `mujoco.wasm` to niezmienione pliki z oficjalnego pakietu npm.
+- Wersja `@mujoco/mujoco` w `web/package.json` musi być taka jak `MUJOCO_VERSION` w `Rakefile`. Sprawdza to Cucumber.
+- MuJoCo (`mjv_updateScene`) decyduje, co widać, a Three.js to rysuje. Wzorem obrazu jest renderer `mjr_*`.
+- Adresy plików zawierają wersję gemu, a przeglądarki trzymają je na stałe. Zmiana plików wymaga nowej wersji gemu.
+- Testy: `test/test_rails.rb`, `features/rails.feature` i zrzuty z `features/rails_wizualny.feature`.
 
 ## Oszczędzanie tokenów Claude
 

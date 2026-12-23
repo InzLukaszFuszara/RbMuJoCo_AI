@@ -1,0 +1,13 @@
+<mujoco>
+  <asset>
+    <mesh name="roof" file="roof.obj"/>
+    <hfield name="hill" nrow="5" ncol="5" size=".8 .5 .4 .1"
+            elevation="0 0 0 0 0  0 .4 .6 .3 0  0 .5 1 .4 0  0 .2 .5 .3 0  0 0 0 0 0"/>
+    <texture type="skybox" builtin="gradient" rgb1=".5 .7 .9" rgb2=".1 .15 .25" width="128" height="768"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1=".3 .35 .4" rgb2=".45 .5 .55" width="128" height="128"/>
+    <texture name="faces" type="cube" builtin="flat" mark="edge" rgb1=".9 .9 .9" rgb2=".2 .7 .6" markrgb="0 0 0"
+             width="64" height="64"/>
+    <material name="grid" texture="grid" texrepeat="2 2" texuniform="true"/>
+    <material name="faces" texture="faces"/>
+  </asset>
+</mujoco>

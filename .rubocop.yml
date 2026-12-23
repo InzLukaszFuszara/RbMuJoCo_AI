@@ -12,6 +12,7 @@ AllCops:
     - tmp/**/*
     - tutorials/site/node_modules/**/*
     - vendor/**/*
+    - web/node_modules/**/*
 
 Metrics/BlockLength:
   Exclude: ['*.gemspec', Rakefile, 'test/**/*']
